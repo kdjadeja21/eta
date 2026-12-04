@@ -67,8 +67,23 @@ import {
 } from "@/components/expense-form/use-expense-records";
 
 const FORM_ID = EXPENSE_FORM_ID;
+
+function keepSelectMenuOpen(event: {
+  target: EventTarget | null;
+  preventDefault: () => void;
+}) {
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest(".expense-select__menu, .expense-select__menu-portal")
+  ) {
+    event.preventDefault();
+  }
+}
+
 const formSchema = expenseFormSchema;
-type FormValues = ExpenseFormValues;
+
+export type FormValues = ExpenseFormValues;
 
 interface AddExpenseDialogProps {
   open: boolean;
@@ -177,33 +192,18 @@ export function AddExpenseDialog({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side={isMobile ? "bottom" : "right"}
+        side="right"
         onCloseAutoFocus={(event) => {
           if (!onClosed) return;
           event.preventDefault();
           onClosed();
         }}
-        className={cn(
-          "gap-0 p-0",
-          isMobile
-            ? "max-h-[92dvh] pb-[env(safe-area-inset-bottom)] flex flex-col"
-            : "flex flex-col overflow-y-auto"
-        )}
+        onFocusOutside={keepSelectMenuOpen}
+        onInteractOutside={keepSelectMenuOpen}
+        onPointerDownOutside={keepSelectMenuOpen}
+        className="flex flex-col gap-0 overflow-y-auto p-0"
       >
-        {/* Mobile drag handle */}
-        {isMobile && (
-          <div className="flex shrink-0 justify-center pb-2 pt-3">
-            <div className="h-1 w-10 rounded-full bg-muted-foreground/25" />
-          </div>
-        )}
-
-        {/* Header */}
-        <SheetHeader
-          className={cn(
-            "shrink-0 px-5",
-            isMobile ? "border-b pb-4 pt-1" : "pt-5 pb-4 pr-10"
-          )}
-        >
+        <SheetHeader className="shrink-0 px-5 pb-4 pr-10 pt-5">
           <SheetTitle className="text-lg">
             {expense ? "Edit Expense" : "Add Expense"}
           </SheetTitle>
@@ -214,13 +214,7 @@ export function AddExpenseDialog({
           </SheetDescription>
         </SheetHeader>
 
-        {/* Scrollable form body */}
-        <div
-          className={cn(
-            "px-5",
-            isMobile ? "flex-1 overflow-y-auto py-5" : "py-4"
-          )}
-        >
+        <div className="px-5 py-4">
           <Form {...form}>
             <form
               id={FORM_ID}
@@ -236,10 +230,9 @@ export function AddExpenseDialog({
                     <FormLabel>Amount</FormLabel>
                     <FormControl>
                       <Input
-                        autoFocus={!isMobile}
+                        autoFocus
                         type="number"
                         placeholder="0.00"
-                        className={cn(isMobile && "h-12 text-base")}
                         name={field.name}
                         ref={field.ref}
                         onBlur={field.onBlur}
@@ -278,8 +271,7 @@ export function AddExpenseDialog({
                             variant="outline"
                             className={cn(
                               "w-full justify-start pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground",
-                              isMobile && "h-12 text-base"
+                              !field.value && "text-muted-foreground"
                             )}
                           >
                             {field.value ? (
@@ -293,8 +285,7 @@ export function AddExpenseDialog({
                       </PopoverTrigger>
                       <PopoverContent
                         className="w-auto p-0"
-                        align={isMobile ? "center" : "start"}
-                        side={isMobile ? "bottom" : "bottom"}
+                        align="start"
                       >
                         <Calendar
                           value={field.value}
@@ -318,10 +309,7 @@ export function AddExpenseDialog({
                     <FormControl>
                       <Textarea
                         placeholder="Enter a description"
-                        className={cn(
-                          "resize-none",
-                          isMobile && "text-base min-h-[80px]"
-                        )}
+                        className="resize-none"
                         {...field}
                       />
                     </FormControl>
@@ -343,9 +331,7 @@ export function AddExpenseDialog({
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger
-                          className={cn("w-full", isMobile && "h-12 text-base")}
-                        >
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                       </FormControl>
@@ -518,21 +504,12 @@ export function AddExpenseDialog({
           </Form>
         </div>
 
-        {/* Footer — always anchored at bottom */}
-        <div
-          className={cn(
-            "shrink-0 border-t px-5",
-            isMobile ? "py-4 flex flex-row gap-3" : "py-4 flex flex-row-reverse gap-3"
-          )}
-        >
+        <div className="flex shrink-0 flex-row-reverse gap-3 border-t px-5 py-4">
           <Button
             type="submit"
             form={FORM_ID}
             disabled={isSubmitDisabled}
-            className={cn(
-              "cursor-pointer overflow-hidden",
-              isMobile && "flex-1 h-12 text-base"
-            )}
+            className="cursor-pointer overflow-hidden"
           >
             <span className="grid" aria-live="polite">
               <span
@@ -561,7 +538,7 @@ export function AddExpenseDialog({
             type="button"
             variant="outline"
             onClick={handleCancel}
-            className={cn("cursor-pointer", isMobile && "flex-1 h-12 text-base")}
+            className="cursor-pointer"
           >
             Cancel
           </Button>

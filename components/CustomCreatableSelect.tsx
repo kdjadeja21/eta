@@ -5,12 +5,18 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 const CustomCreatableSelect = (props: any) => {
+  const { controlHeight, ...selectProps } = props;
   const { theme } = useTheme(); // 'light', 'dark', or 'system'
   const [isDark, setIsDark] = useState(false);
+  const [menuPortalTarget, setMenuPortalTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     setIsDark(theme === "dark");
   }, [theme]);
+
+  useEffect(() => {
+    setMenuPortalTarget(document.body);
+  }, []);
 
   const customStyles = {
     control: (base: any) => ({
@@ -18,12 +24,18 @@ const CustomCreatableSelect = (props: any) => {
       backgroundColor: isDark ? "#1f2937" : "#ffffff", // Tailwind slate-800 or white
       borderColor: isDark ? "#374151" : "#d1d5db", // slate-700 or gray-300
       color: isDark ? "#ffffff" : "#000000",
+      minHeight: controlHeight ?? base.minHeight,
     }),
     menu: (base: any) => ({
       ...base,
       backgroundColor: isDark ? "#1f2937" : "#ffffff",
-      maxHeight: "200px", // Set max height for dropdown
-      overflowY: "auto", // Enable vertical scrolling
+      zIndex: 100,
+      pointerEvents: "auto",
+    }),
+    menuPortal: (base: any) => ({
+      ...base,
+      zIndex: 100,
+      pointerEvents: "auto",
     }),
     singleValue: (base: any) => ({
       ...base,
@@ -67,13 +79,16 @@ const CustomCreatableSelect = (props: any) => {
     }),
     menuList: (base: any) => ({
       ...base,
-      maxHeight: "114px", // Approx height for 3 options (3 * 38px)
+      maxHeight: 240,
     }),
   };
 
   return (
     <CreatableSelect
-      {...props}
+      {...selectProps}
+      classNamePrefix="expense-select"
+      menuPortalTarget={menuPortalTarget}
+      menuPosition="fixed"
       styles={customStyles}
       theme={(baseTheme) => ({
         ...baseTheme,
