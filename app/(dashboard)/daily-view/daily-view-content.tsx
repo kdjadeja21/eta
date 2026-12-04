@@ -355,6 +355,7 @@ export function DailyViewContent({
         onClosed={scrollPageToTop}
         expense={editingExpense}
         userId={userId}
+        onDelete={(expense) => setDeletingExpense(expense)}
       />
 
       {/* Delete confirmation */}

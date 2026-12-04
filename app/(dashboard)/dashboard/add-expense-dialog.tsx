@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -31,7 +31,6 @@ import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { type Expense, expenseService } from "@/lib/expense-service";
 import CustomCreatableSelect from "@/components/CustomCreatableSelect";
 import {
@@ -55,12 +54,19 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import { MobileExpenseSheet } from "@/components/expense-form/mobile-expense-sheet";
 import {
-  MOBILE_EXPENSE_STEPS,
-  MobileExpenseSteps,
-} from "./add-expense-mobile-steps";
+  EXPENSE_FORM_ID,
+  expenseFormSchema,
+  getEmptyExpenseFormValues,
+  type ExpenseFormValues,
+} from "@/components/expense-form/schema";
+import {
+  invalidateExpenseRecords,
+  useExpenseRecords,
+} from "@/components/expense-form/use-expense-records";
 
-const FORM_ID = "add-expense-form";
+const FORM_ID = EXPENSE_FORM_ID;
 
 function keepSelectMenuOpen(event: {
   target: EventTarget | null;
@@ -75,24 +81,9 @@ function keepSelectMenuOpen(event: {
   }
 }
 
-const formSchema = z.object({
-  amount: z
-    .number({
-      required_error: "Amount is required",
-      invalid_type_error: "Amount is required",
-    })
-    .min(0.01, "Amount must be greater than zero")
-    .positive("Amount must be positive"),
-  date: z.date(),
-  description: z.string().min(1, "Description is required"),
-  type: z.nativeEnum(ExpenseType),
-  category: z.string(),
-  paidBy: z.string(),
-  subcategory: z.string(),
-  tags: z.array(z.string()),
-});
+const formSchema = expenseFormSchema;
 
-export type FormValues = z.infer<typeof formSchema>;
+export type FormValues = ExpenseFormValues;
 
 interface AddExpenseDialogProps {
   open: boolean;
@@ -102,6 +93,7 @@ interface AddExpenseDialogProps {
   expense?: Expense | null;
   userId: string;
   defaultDate?: Date;
+  onDelete?: (expense: Expense) => void;
 }
 
 export function AddExpenseDialog({
@@ -112,12 +104,9 @@ export function AddExpenseDialog({
   expense,
   userId,
   defaultDate,
+  onDelete,
 }: AddExpenseDialogProps) {
-  const [records, setRecords] = useState<any[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [stepIndex, setStepIndex] = useState(0);
-  const isAdvancingRef = useRef(false);
-  const mobileSaveRequestedRef = useRef(false);
   const isMobile = useIsMobile();
 
   const form = useForm<FormValues>({
@@ -134,28 +123,9 @@ export function AddExpenseDialog({
     },
   });
 
-  const service = expenseService;
   const isEditMode = Boolean(expense);
 
-  useEffect(() => {
-    const fetchRecords = async () => {
-      try {
-        const data = await service.getExpenses(userId);
-        setRecords(data);
-      } catch (error) {
-        console.error("Error fetching records:", error);
-      }
-    };
-
-    if (open) {
-      fetchRecords();
-    }
-  }, [userId, open, service]);
-
-  useEffect(() => {
-    if (!open) return;
-    setStepIndex(0);
-  }, [open, expense]);
+  const records = useExpenseRecords(userId, open);
 
   useEffect(() => {
     if (!open) return;
@@ -172,26 +142,17 @@ export function AddExpenseDialog({
         type: expense.type,
       });
     } else {
-      form.reset({
-        date: defaultDate ?? new Date(),
-        amount: undefined,
-        description: "",
-        paidBy: "",
-        category: "",
-        subcategory: "",
-        tags: [],
-        type: ExpenseType.Need,
-      });
+      form.reset(getEmptyExpenseFormValues(defaultDate));
     }
   }, [expense, form, open, defaultDate]);
 
   const handleSubmit = async (values: FormValues) => {
-    if (isMobile && !mobileSaveRequestedRef.current) return;
     if (isEditMode && !form.formState.isDirty) return;
 
     setIsSubmitting(true);
     try {
       await onSubmit(values);
+      invalidateExpenseRecords(userId);
       onOpenChange(false);
       form.reset();
     } catch (error) {
@@ -206,44 +167,32 @@ export function AddExpenseDialog({
     form.reset();
   };
 
-  const handleMobileBack = () => {
-    setStepIndex((current) => Math.max(current - 1, 0));
-  };
-
-  const handleMobileSave = () => {
-    mobileSaveRequestedRef.current = true;
-    void form.handleSubmit(handleSubmit)().finally(() => {
-      mobileSaveRequestedRef.current = false;
-    });
-  };
-
-  const handleMobileNext = async () => {
-    if (isAdvancingRef.current) return;
-    const step = MOBILE_EXPENSE_STEPS[stepIndex];
-    if (!step) return;
-
-    isAdvancingRef.current = true;
-    try {
-      const valid = await form.trigger([...step.fields]);
-      if (!valid) return;
-      setStepIndex((current) =>
-        Math.min(current + 1, MOBILE_EXPENSE_STEPS.length - 1),
-      );
-    } finally {
-      isAdvancingRef.current = false;
-    }
-  };
-
   const selectedCategory = form.watch("category");
   const isSubmitDisabled =
     isSubmitting || (isEditMode && !form.formState.isDirty);
   const submitLabel = isEditMode ? "Update" : "Save";
   const submittingLabel = isEditMode ? "Updating..." : "Saving...";
 
+  if (isMobile) {
+    return (
+      <MobileExpenseSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onClosed={onClosed}
+        form={form}
+        records={records}
+        expense={expense}
+        isSubmitting={isSubmitting}
+        onValidSubmit={handleSubmit}
+        onDelete={onDelete}
+      />
+    );
+  }
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side={isMobile ? "bottom" : "right"}
+        side="right"
         onCloseAutoFocus={(event) => {
           if (!onClosed) return;
           event.preventDefault();
@@ -252,67 +201,19 @@ export function AddExpenseDialog({
         onFocusOutside={keepSelectMenuOpen}
         onInteractOutside={keepSelectMenuOpen}
         onPointerDownOutside={keepSelectMenuOpen}
-        className={cn(
-          "gap-0 p-0",
-          isMobile
-            ? "max-h-[92dvh] pb-[env(safe-area-inset-bottom)] flex flex-col"
-            : "flex flex-col overflow-y-auto"
-        )}
+        className="flex flex-col gap-0 overflow-y-auto p-0"
       >
-        {/* Mobile drag handle */}
-        {isMobile && (
-          <div className="flex shrink-0 justify-center pb-2 pt-3">
-            <div className="h-1 w-10 rounded-full bg-muted-foreground/25" />
-          </div>
-        )}
-
-        <SheetHeader
-          className={cn(
-            "shrink-0 px-5",
-            isMobile ? "pb-3 pt-1" : "pt-5 pb-4 pr-10"
-          )}
-        >
+        <SheetHeader className="shrink-0 px-5 pb-4 pr-10 pt-5">
           <SheetTitle className="text-lg">
             {expense ? "Edit Expense" : "Add Expense"}
           </SheetTitle>
-          {isMobile ? (
-            <SheetDescription className="sr-only">
-              Add an expense in a few steps.
-            </SheetDescription>
-          ) : (
-            <SheetDescription className="text-sm">
-              {expense
-                ? "Update the expense details below."
-                : "Enter the expense details below."}
-            </SheetDescription>
-          )}
+          <SheetDescription className="text-sm">
+            {expense
+              ? "Update the expense details below."
+              : "Enter the expense details below."}
+          </SheetDescription>
         </SheetHeader>
 
-        {isMobile ? (
-          <Form {...form}>
-            <form
-              id={FORM_ID}
-              onSubmit={form.handleSubmit(handleSubmit)}
-              className="flex min-h-0 flex-1 flex-col"
-            >
-              <MobileExpenseSteps
-                form={form}
-                records={records}
-                selectedCategory={selectedCategory}
-                stepIndex={stepIndex}
-                isSubmitting={isSubmitting}
-                isSubmitDisabled={isSubmitDisabled}
-                submitLabel={submitLabel}
-                submittingLabel={submittingLabel}
-                onBack={handleMobileBack}
-                onNext={handleMobileNext}
-                onSave={handleMobileSave}
-                onCancel={handleCancel}
-              />
-            </form>
-          </Form>
-        ) : (
-        <>
         <div className="px-5 py-4">
           <Form {...form}>
             <form
@@ -642,8 +543,6 @@ export function AddExpenseDialog({
             Cancel
           </Button>
         </div>
-        </>
-        )}
       </SheetContent>
     </Sheet>
   );
