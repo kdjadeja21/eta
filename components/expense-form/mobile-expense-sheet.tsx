@@ -37,6 +37,7 @@ import { mergeOptions, rankByFrequency } from "./options";
 import { EXPENSE_FORM_ID, type ExpenseFormValues } from "./schema";
 import { StickyFooter } from "./sticky-footer";
 import { TypeSegmented } from "./type-segmented";
+import { useVisualViewportHeight } from "./use-visual-viewport-height";
 
 interface MobileExpenseSheetProps {
   open: boolean;
@@ -80,6 +81,11 @@ export function MobileExpenseSheet({
   const appliedDefaultPaidBy = useRef(false);
 
   const isEditMode = Boolean(expense);
+  const viewportHeight = useVisualViewportHeight(open);
+  const sheetHeight =
+    viewportHeight === null
+      ? "94dvh"
+      : `min(94dvh, ${Math.max(viewportHeight - 8, 240)}px)`;
   const { errors, isDirty } = form.formState;
 
   const amount = form.watch("amount");
@@ -204,7 +210,8 @@ export function MobileExpenseSheet({
             onClosed();
           }}
           onOpenAutoFocus={(event) => event.preventDefault()}
-          className="h-[94dvh] max-h-[94dvh] gap-0 p-0"
+          style={{ height: sheetHeight, maxHeight: sheetHeight }}
+          className="gap-0 p-0"
         >
           <div className="flex shrink-0 justify-center pb-1 pt-3">
             <div className="h-1 w-10 rounded-full bg-muted-foreground/25" />
