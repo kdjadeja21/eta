@@ -62,6 +62,19 @@ import {
 
 const FORM_ID = "add-expense-form";
 
+function keepSelectMenuOpen(event: {
+  target: EventTarget | null;
+  preventDefault: () => void;
+}) {
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest(".expense-select__menu, .expense-select__menu-portal")
+  ) {
+    event.preventDefault();
+  }
+}
+
 const formSchema = z.object({
   amount: z
     .number({
@@ -202,7 +215,7 @@ export function AddExpenseDialog({
 
     isAdvancingRef.current = true;
     try {
-      const valid = await form.trigger(step.field);
+      const valid = await form.trigger([...step.fields]);
       if (!valid) return;
       setStepIndex((current) =>
         Math.min(current + 1, MOBILE_EXPENSE_STEPS.length - 1),
@@ -227,6 +240,9 @@ export function AddExpenseDialog({
           event.preventDefault();
           onClosed();
         }}
+        onFocusOutside={keepSelectMenuOpen}
+        onInteractOutside={keepSelectMenuOpen}
+        onPointerDownOutside={keepSelectMenuOpen}
         className={cn(
           "gap-0 p-0",
           isMobile
@@ -252,7 +268,7 @@ export function AddExpenseDialog({
           </SheetTitle>
           {isMobile ? (
             <SheetDescription className="sr-only">
-              Enter one expense detail at a time.
+              Add an expense in a few steps.
             </SheetDescription>
           ) : (
             <SheetDescription className="text-sm">
