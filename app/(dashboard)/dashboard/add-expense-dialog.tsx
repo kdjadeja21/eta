@@ -117,6 +117,7 @@ export function AddExpenseDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const isAdvancingRef = useRef(false);
+  const mobileSaveRequestedRef = useRef(false);
   const isMobile = useIsMobile();
 
   const form = useForm<FormValues>({
@@ -185,6 +186,7 @@ export function AddExpenseDialog({
   }, [expense, form, open, defaultDate]);
 
   const handleSubmit = async (values: FormValues) => {
+    if (isMobile && !mobileSaveRequestedRef.current) return;
     if (isEditMode && !form.formState.isDirty) return;
 
     setIsSubmitting(true);
@@ -206,6 +208,13 @@ export function AddExpenseDialog({
 
   const handleMobileBack = () => {
     setStepIndex((current) => Math.max(current - 1, 0));
+  };
+
+  const handleMobileSave = () => {
+    mobileSaveRequestedRef.current = true;
+    void form.handleSubmit(handleSubmit)().finally(() => {
+      mobileSaveRequestedRef.current = false;
+    });
   };
 
   const handleMobileNext = async () => {
@@ -297,6 +306,7 @@ export function AddExpenseDialog({
                 submittingLabel={submittingLabel}
                 onBack={handleMobileBack}
                 onNext={handleMobileNext}
+                onSave={handleMobileSave}
                 onCancel={handleCancel}
               />
             </form>
