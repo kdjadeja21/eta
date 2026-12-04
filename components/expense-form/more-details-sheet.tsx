@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ChipPicker } from "./chip-picker";
 import { TagsPicker } from "./tags-picker";
+import { getSheetHeightCap, useVisualViewportHeight } from "./use-visual-viewport-height";
 
 interface MoreDetailsSheetProps {
   open: boolean;
@@ -38,11 +39,15 @@ export function MoreDetailsSheet({
   onSubcategoryChange,
   onTagsChange,
 }: MoreDetailsSheetProps) {
+  const viewportHeight = useVisualViewportHeight(open);
+  const heightCap = getSheetHeightCap(viewportHeight, 88);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="max-h-[88dvh] gap-0 p-0 pb-[env(safe-area-inset-bottom)]"
+        style={{ maxHeight: heightCap }}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+        className="gap-0 p-0 pb-[env(safe-area-inset-bottom)]"
       >
         <SheetHeader className="shrink-0 border-b px-5 pb-4 pt-5">
           <SheetTitle>More details</SheetTitle>
