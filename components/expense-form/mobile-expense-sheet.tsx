@@ -294,6 +294,9 @@ export function MobileExpenseSheet({
                   value={paidBy}
                   options={paidByOptions}
                   onChange={(v) => setField("paidBy", v)}
+                  variant="dropdown"
+                  placeholder="Select payment method"
+                  invalid={Boolean(errors.paidBy)}
                 />
                 <FieldError message={errors.paidBy?.message} />
               </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, MoreHorizontal, Plus } from "lucide-react";
+import { Check, ChevronDown, MoreHorizontal, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Sheet,
@@ -21,6 +21,9 @@ interface ChipPickerProps {
   onChange: (value: string) => void;
   allowClear?: boolean;
   maxVisible?: number;
+  variant?: "chips" | "dropdown";
+  placeholder?: string;
+  invalid?: boolean;
 }
 
 export function ChipPicker({
@@ -30,6 +33,9 @@ export function ChipPicker({
   onChange,
   allowClear = false,
   maxVisible = 4,
+  variant = "chips",
+  placeholder,
+  invalid,
 }: ChipPickerProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -58,30 +64,48 @@ export function ChipPicker({
 
   return (
     <>
-      <div className="flex flex-wrap gap-2">
-        {visible.map((option) => (
-          <Chip
-            key={option}
-            selected={option === value}
-            onClick={() => select(option)}
-          >
-            {option}
-          </Chip>
-        ))}
-        <Chip onClick={() => setSheetOpen(true)} aria-label={`More ${label}`}>
-          {options.length > visible.length ? (
-            <>
-              <MoreHorizontal className="size-4" />
-              More
-            </>
-          ) : (
-            <>
-              <Plus className="size-4" />
-              New
-            </>
+      {variant === "dropdown" ? (
+        <button
+          type="button"
+          onClick={() => setSheetOpen(true)}
+          aria-haspopup="listbox"
+          aria-invalid={invalid}
+          className={cn(
+            "flex h-12 w-full items-center justify-between rounded-md border bg-transparent px-3 text-left text-base shadow-xs active:bg-accent/50 dark:bg-input/30",
+            invalid ? "border-destructive" : "border-input"
           )}
-        </Chip>
-      </div>
+        >
+          <span className={cn(!value && "text-muted-foreground")}>
+            {value || placeholder || `Select ${label.toLowerCase()}`}
+          </span>
+          <ChevronDown className="size-4 text-muted-foreground" />
+        </button>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {visible.map((option) => (
+            <Chip
+              key={option}
+              selected={option === value}
+              onClick={() => select(option)}
+            >
+              {option}
+            </Chip>
+          ))}
+          <Chip onClick={() => setSheetOpen(true)} aria-label={`More ${label}`}>
+            {options.length > visible.length ? (
+              <>
+                <MoreHorizontal className="size-4" />
+                More
+              </>
+            ) : (
+              <>
+                <Plus className="size-4" />
+                New
+              </>
+            )}
+          </Chip>
+        </div>
+      )}
 
       <Sheet
         open={sheetOpen}
