@@ -60,6 +60,7 @@ interface MobileExpenseStepsProps {
   submittingLabel: string;
   onBack: () => void;
   onNext: () => void;
+  onSave: () => void;
   onCancel: () => void;
 }
 
@@ -88,6 +89,7 @@ export function MobileExpenseSteps({
   submittingLabel,
   onBack,
   onNext,
+  onSave,
   onCancel,
 }: MobileExpenseStepsProps) {
   const step = MOBILE_EXPENSE_STEPS[stepIndex];
@@ -155,7 +157,9 @@ export function MobileExpenseSteps({
         )}
         {isLastStep ? (
           <Button
-            type="submit"
+            key="save-expense"
+            type="button"
+            onClick={onSave}
             disabled={isSubmitDisabled}
             className="h-12 flex-1 cursor-pointer overflow-hidden text-base"
           >
@@ -184,8 +188,12 @@ export function MobileExpenseSteps({
           </Button>
         ) : (
           <Button
+            key="next-expense"
             type="button"
-            onClick={onNext}
+            onClick={(event) => {
+              event.preventDefault();
+              onNext();
+            }}
             className="h-12 flex-1 cursor-pointer text-base"
           >
             Next
