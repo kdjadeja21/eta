@@ -1,7 +1,8 @@
 "use client";
 
-import { type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { type UseFormReturn } from "react-hook-form";
+import { CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -16,28 +17,31 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import CustomCreatableSelect from "@/components/CustomCreatableSelect";
 import {
+  cn,
+  formatDate,
   getCategoryOptions,
   getPaidByOptions,
   getSubcategoryOptions,
   getTagOptions,
 } from "@/lib/utils";
 import { ExpenseType, formatExpenseType } from "@/lib/types";
-import { cn } from "@/lib/utils";
 import type { FormValues } from "./add-expense-dialog";
 
 export const MOBILE_EXPENSE_STEPS = [
-  { field: "amount", title: "Amount", required: true },
-  { field: "date", title: "Date", required: true },
-  { field: "description", title: "Description", required: true },
-  { field: "type", title: "Type", required: true },
-  { field: "paidBy", title: "Payment method", required: false },
-  { field: "category", title: "Category", required: false },
-  { field: "subcategory", title: "Subcategory", required: false },
-  { field: "tags", title: "Tags", required: false },
-] as const;
+  { id: "amount", title: "Amount", fields: ["amount", "date"] },
+  { id: "details", title: "Details", fields: ["description", "type"] },
+  {
+    id: "payment",
+    title: "Payment",
+    fields: ["paidBy", "category", "subcategory", "tags"],
+  },
+] as const satisfies readonly {
+  id: string;
+  title: string;
+  fields: readonly (keyof FormValues)[];
+}[];
 
 export type MobileExpenseStep = (typeof MOBILE_EXPENSE_STEPS)[number];
-export type MobileExpenseField = MobileExpenseStep["field"];
 
 const EXPENSE_TYPE_CHOICES = [
   ExpenseType.Need,
@@ -57,28 +61,6 @@ interface MobileExpenseStepsProps {
   onBack: () => void;
   onNext: () => void;
   onCancel: () => void;
-}
-
-function isOptionalStepEmpty(step: MobileExpenseStep, values: FormValues) {
-  switch (step.field) {
-    case "paidBy":
-      return values.paidBy.trim() === "";
-    case "category":
-      return values.category.trim() === "";
-    case "subcategory":
-      return values.subcategory.trim() === "";
-    case "tags":
-      return values.tags.length === 0;
-    case "amount":
-    case "date":
-    case "description":
-    case "type":
-      return false;
-    default: {
-      const _exhaustive: never = step;
-      return _exhaustive;
-    }
-  }
 }
 
 function advanceOnEnter(
@@ -111,11 +93,8 @@ export function MobileExpenseSteps({
   const step = MOBILE_EXPENSE_STEPS[stepIndex];
   if (!step) return null;
 
-  const values = form.watch();
   const isFirstStep = stepIndex === 0;
   const isLastStep = stepIndex === MOBILE_EXPENSE_STEPS.length - 1;
-  const showSkip =
-    !isLastStep && !step.required && isOptionalStepEmpty(step, values);
   const progress = ((stepIndex + 1) / MOBILE_EXPENSE_STEPS.length) * 100;
 
   return (
@@ -144,10 +123,10 @@ export function MobileExpenseSteps({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-5" data-step={step.field}>
-        <ExpenseStepField
+      <div className="flex-1 overflow-y-auto px-5 py-5" data-step={step.id}>
+        <StepBody
           form={form}
-          fieldName={step.field}
+          step={step}
           records={records}
           selectedCategory={selectedCategory}
           onAdvance={onNext}
@@ -209,7 +188,7 @@ export function MobileExpenseSteps({
             onClick={onNext}
             className="h-12 flex-1 cursor-pointer text-base"
           >
-            {showSkip ? "Skip" : "Next"}
+            Next
           </Button>
         )}
       </div>
@@ -217,220 +196,259 @@ export function MobileExpenseSteps({
   );
 }
 
-function ExpenseStepField({
+function StepBody({
   form,
-  fieldName,
+  step,
   records,
   selectedCategory,
   onAdvance,
 }: {
   form: UseFormReturn<FormValues>;
-  fieldName: MobileExpenseField;
+  step: MobileExpenseStep;
   records: any[];
   selectedCategory: string;
   onAdvance: () => void;
 }) {
-  switch (fieldName) {
+  switch (step.id) {
     case "amount":
+      return <AmountStep form={form} onAdvance={onAdvance} />;
+    case "details":
+      return <DetailsStep form={form} onAdvance={onAdvance} />;
+    case "payment":
       return (
-        <FormField
-          control={form.control}
-          name="amount"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="sr-only">Amount</FormLabel>
-              <FormControl>
-                <Input
-                  autoFocus
-                  type="number"
-                  inputMode="decimal"
-                  enterKeyHint="next"
-                  placeholder="0.00"
-                  className="h-14 text-2xl"
-                  name={field.name}
-                  ref={field.ref}
-                  onBlur={field.onBlur}
-                  aria-labelledby="expense-step-title"
-                  value={
-                    field.value === undefined || Number.isNaN(field.value)
-                      ? ""
-                      : field.value
-                  }
-                  onChange={(event) => {
-                    const raw = event.target.value;
-                    if (raw === "") {
-                      field.onChange(undefined);
-                      return;
-                    }
-                    const parsed = parseFloat(raw);
-                    field.onChange(Number.isNaN(parsed) ? undefined : parsed);
-                  }}
-                  onKeyDown={(event) => advanceOnEnter(event, onAdvance)}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+        <PaymentStep
+          form={form}
+          records={records}
+          selectedCategory={selectedCategory}
         />
       );
-    case "date":
-      return (
-        <FormField
-          control={form.control}
-          name="date"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="sr-only">Date</FormLabel>
+    default: {
+      const _exhaustive: never = step;
+      return _exhaustive;
+    }
+  }
+}
+
+function AmountStep({
+  form,
+  onAdvance,
+}: {
+  form: UseFormReturn<FormValues>;
+  onAdvance: () => void;
+}) {
+  const [showCalendar, setShowCalendar] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      <FormField
+        control={form.control}
+        name="amount"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="sr-only">Amount</FormLabel>
+            <FormControl>
+              <Input
+                autoFocus
+                type="number"
+                inputMode="decimal"
+                enterKeyHint="next"
+                placeholder="0.00"
+                className="h-14 text-2xl"
+                name={field.name}
+                ref={field.ref}
+                onBlur={field.onBlur}
+                aria-labelledby="expense-step-title"
+                value={
+                  field.value === undefined || Number.isNaN(field.value)
+                    ? ""
+                    : field.value
+                }
+                onChange={(event) => {
+                  const raw = event.target.value;
+                  if (raw === "") {
+                    field.onChange(undefined);
+                    return;
+                  }
+                  const parsed = parseFloat(raw);
+                  field.onChange(Number.isNaN(parsed) ? undefined : parsed);
+                }}
+                onKeyDown={(event) => advanceOnEnter(event, onAdvance)}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="date"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Date</FormLabel>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-12 w-full justify-start text-base font-normal"
+              onClick={() => setShowCalendar((open) => !open)}
+              aria-expanded={showCalendar}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4 opacity-60" />
+              {field.value ? formatDate(field.value, "MMM dd, yyyy") : "Pick a date"}
+            </Button>
+            {showCalendar ? (
               <FormControl>
-                <div className="flex justify-center" aria-labelledby="expense-step-title">
+                <div className="flex justify-center">
                   <Calendar
                     value={field.value}
                     onChange={(value) => {
-                      if (value instanceof Date) field.onChange(value);
+                      if (value instanceof Date) {
+                        field.onChange(value);
+                        setShowCalendar(false);
+                      }
                     }}
                     disableFutureDates
                   />
                 </div>
               </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      );
-    case "description":
-      return (
-        <FormField
-          control={form.control}
-          name="description"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="sr-only">Description</FormLabel>
-              <FormControl>
-                <Textarea
-                  autoFocus
-                  placeholder="Enter a description"
-                  enterKeyHint="next"
-                  aria-labelledby="expense-step-title"
-                  className="min-h-[120px] resize-none text-base"
-                  {...field}
-                  onKeyDown={(event) => advanceOnEnter(event, onAdvance)}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      );
-    case "type":
-      return (
-        <FormField
-          control={form.control}
-          name="type"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="sr-only">Type</FormLabel>
-              <FormControl>
-                <div
-                  className="flex flex-col gap-3"
-                  role="group"
-                  aria-labelledby="expense-step-title"
-                >
-                  {EXPENSE_TYPE_CHOICES.map((type) => {
-                    const selected = field.value === type;
-                    return (
-                      <Button
-                        key={type}
-                        type="button"
-                        variant="outline"
-                        aria-pressed={selected}
-                        onClick={() => field.onChange(type)}
-                        className={cn(
-                          "h-14 cursor-pointer justify-start text-base",
-                          selected && "border-primary bg-primary/15 ring-2 ring-primary",
-                        )}
-                      >
-                        {formatExpenseType(type)}
-                      </Button>
-                    );
-                  })}
-                </div>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      );
-    case "paidBy":
-      return (
-        <CreatableStepField
-          form={form}
-          name="paidBy"
-          label="Payment method"
-          placeholder="Payment method"
-          options={getPaidByOptions(records)}
-        />
-      );
-    case "category":
-      return (
-        <CreatableStepField
-          form={form}
-          name="category"
-          label="Category"
-          placeholder="Select a category"
-          options={getCategoryOptions(records)}
-        />
-      );
-    case "subcategory":
-      return (
-        <CreatableStepField
-          form={form}
-          name="subcategory"
-          label="Subcategory"
-          placeholder="Select a subcategory"
-          options={getSubcategoryOptions(records, selectedCategory)}
-        />
-      );
-    case "tags":
-      return (
-        <FormField
-          control={form.control}
-          name="tags"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="sr-only">Tags</FormLabel>
-              <FormControl>
-                <div aria-labelledby="expense-step-title">
-                  <CustomCreatableSelect
-                    isMulti
-                    isClearable
-                    menuPlacement="auto"
-                    onChange={(options: { value: string }[] | null) =>
-                      field.onChange(
-                        options ? options.map((option) => option.value) : [],
-                      )
-                    }
-                    value={(field.value || []).map((tag) => ({
-                      label: tag,
-                      value: tag,
-                    }))}
-                    options={getTagOptions(records)}
-                    placeholder="Enter tags"
-                  />
-                </div>
-              </FormControl>
-              <FormDescription>
-                E.g., &ldquo;groceries, monthly, essential&rdquo;
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      );
-    default: {
-      const _exhaustive: never = fieldName;
-      return _exhaustive;
-    }
-  }
+            ) : null}
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
+  );
+}
+
+function DetailsStep({
+  form,
+  onAdvance,
+}: {
+  form: UseFormReturn<FormValues>;
+  onAdvance: () => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <FormField
+        control={form.control}
+        name="description"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel className="sr-only">Description</FormLabel>
+            <FormControl>
+              <Textarea
+                autoFocus
+                placeholder="What was this for?"
+                enterKeyHint="next"
+                aria-labelledby="expense-step-title"
+                className="min-h-[88px] resize-none text-base"
+                {...field}
+                onKeyDown={(event) => advanceOnEnter(event, onAdvance)}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="type"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Type</FormLabel>
+            <div className="grid grid-cols-3 gap-2" role="group">
+              {EXPENSE_TYPE_CHOICES.map((type) => {
+                const selected = field.value === type;
+                return (
+                  <Button
+                    key={type}
+                    type="button"
+                    variant="outline"
+                    aria-pressed={selected}
+                    onClick={() => field.onChange(type)}
+                    className={cn(
+                      "h-12 cursor-pointer px-2 text-sm",
+                      selected && "border-primary bg-primary/15 ring-2 ring-primary",
+                    )}
+                  >
+                    {formatExpenseType(type)}
+                  </Button>
+                );
+              })}
+            </div>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
+  );
+}
+
+function PaymentStep({
+  form,
+  records,
+  selectedCategory,
+}: {
+  form: UseFormReturn<FormValues>;
+  records: any[];
+  selectedCategory: string;
+}) {
+  return (
+    <div className="space-y-4">
+      <CreatableStepField
+        form={form}
+        name="paidBy"
+        label="Payment method"
+        placeholder="Payment method"
+        options={getPaidByOptions(records)}
+      />
+      <CreatableStepField
+        form={form}
+        name="category"
+        label="Category"
+        placeholder="Select a category"
+        options={getCategoryOptions(records)}
+      />
+      <CreatableStepField
+        form={form}
+        name="subcategory"
+        label="Subcategory"
+        placeholder="Select a subcategory"
+        options={getSubcategoryOptions(records, selectedCategory)}
+      />
+      <FormField
+        control={form.control}
+        name="tags"
+        render={({ field }) => (
+          <FormItem>
+            <FormLabel>Tags</FormLabel>
+            <FormControl>
+              <CustomCreatableSelect
+                isMulti
+                isClearable
+                controlHeight={48}
+                menuPlacement="auto"
+                onChange={(options: { value: string }[] | null) =>
+                  field.onChange(
+                    options ? options.map((option) => option.value) : [],
+                  )
+                }
+                value={(field.value || []).map((tag) => ({
+                  label: tag,
+                  value: tag,
+                }))}
+                options={getTagOptions(records)}
+                placeholder="Enter tags"
+              />
+            </FormControl>
+            <FormDescription>
+              E.g., &ldquo;groceries, monthly, essential&rdquo;
+            </FormDescription>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </div>
+  );
 }
 
 function CreatableStepField({
@@ -452,20 +470,19 @@ function CreatableStepField({
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className="sr-only">{label}</FormLabel>
+          <FormLabel>{label}</FormLabel>
           <FormControl>
-            <div aria-labelledby="expense-step-title">
-              <CustomCreatableSelect
-                isClearable
-                menuPlacement="auto"
-                onChange={(option: { value: string } | null) =>
-                  field.onChange(option?.value ?? "")
-                }
-                value={toSelectValue(field.value)}
-                options={options}
-                placeholder={placeholder}
-              />
-            </div>
+            <CustomCreatableSelect
+              isClearable
+              controlHeight={48}
+              menuPlacement="auto"
+              onChange={(option: { value: string } | null) =>
+                field.onChange(option?.value ?? "")
+              }
+              value={toSelectValue(field.value)}
+              options={options}
+              placeholder={placeholder}
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
