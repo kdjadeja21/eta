@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { formatDate } from "@/lib/utils";
 import { Chip } from "./chip";
+import { getSheetHeightCap, useVisualViewportHeight } from "./use-visual-viewport-height";
 
 interface DateChipsProps {
   value: Date;
@@ -21,6 +22,8 @@ interface DateChipsProps {
 
 export function DateChips({ value, onChange }: DateChipsProps) {
   const [pickerOpen, setPickerOpen] = useState(false);
+  const viewportHeight = useVisualViewportHeight(pickerOpen);
+  const heightCap = getSheetHeightCap(viewportHeight, 90);
   const today = new Date();
   const yesterday = subDays(today, 1);
   const isToday = isSameDay(value, today);
@@ -45,7 +48,8 @@ export function DateChips({ value, onChange }: DateChipsProps) {
       <Sheet open={pickerOpen} onOpenChange={setPickerOpen}>
         <SheetContent
           side="bottom"
-          className="gap-0 p-0 pb-[env(safe-area-inset-bottom)]"
+          style={{ maxHeight: heightCap }}
+          className="gap-0 overflow-y-auto p-0 pb-[env(safe-area-inset-bottom)]"
         >
           <SheetHeader className="px-5 pb-0 pt-5">
             <SheetTitle>Pick a date</SheetTitle>

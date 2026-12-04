@@ -22,3 +22,11 @@ export function useVisualViewportHeight(active: boolean): number | null {
 
   return active ? height : null;
 }
+
+export function getSheetHeightCap(
+  viewportHeight: number | null,
+  maxDvh: number
+): string {
+  if (viewportHeight === null) return `${maxDvh}dvh`;
+  return `min(${maxDvh}dvh, ${Math.max(viewportHeight - 8, 240)}px)`;
+}

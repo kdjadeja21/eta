@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { Chip } from "./chip";
+import { getSheetHeightCap, useVisualViewportHeight } from "./use-visual-viewport-height";
 
 interface ChipPickerProps {
   label: string;
@@ -32,6 +33,8 @@ export function ChipPicker({
 }: ChipPickerProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const viewportHeight = useVisualViewportHeight(sheetOpen);
+  const heightCap = getSheetHeightCap(viewportHeight, 80);
 
   const visible = useMemo(() => {
     const top = options.slice(0, maxVisible);
@@ -89,7 +92,9 @@ export function ChipPicker({
       >
         <SheetContent
           side="bottom"
-          className="max-h-[80dvh] gap-0 p-0 pb-[env(safe-area-inset-bottom)]"
+          style={{ maxHeight: heightCap }}
+          onOpenAutoFocus={(event) => event.preventDefault()}
+          className="gap-0 p-0 pb-[env(safe-area-inset-bottom)]"
         >
           <SheetHeader className="shrink-0 px-5 pb-3 pt-5">
             <SheetTitle>{label}</SheetTitle>

@@ -37,7 +37,7 @@ import { mergeOptions, rankByFrequency } from "./options";
 import { EXPENSE_FORM_ID, type ExpenseFormValues } from "./schema";
 import { StickyFooter } from "./sticky-footer";
 import { TypeSegmented } from "./type-segmented";
-import { useVisualViewportHeight } from "./use-visual-viewport-height";
+import { getSheetHeightCap, useVisualViewportHeight } from "./use-visual-viewport-height";
 
 interface MobileExpenseSheetProps {
   open: boolean;
@@ -82,10 +82,7 @@ export function MobileExpenseSheet({
 
   const isEditMode = Boolean(expense);
   const viewportHeight = useVisualViewportHeight(open);
-  const sheetHeight =
-    viewportHeight === null
-      ? "94dvh"
-      : `min(94dvh, ${Math.max(viewportHeight - 8, 240)}px)`;
+  const sheetHeight = getSheetHeightCap(viewportHeight, 94);
   const { errors, isDirty } = form.formState;
 
   const amount = form.watch("amount");
