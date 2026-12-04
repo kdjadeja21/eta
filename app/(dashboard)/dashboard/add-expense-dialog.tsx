@@ -31,7 +31,6 @@ import { formatDate } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import { type Expense, expenseService } from "@/lib/expense-service";
 import CustomCreatableSelect from "@/components/CustomCreatableSelect";
 import {
@@ -55,27 +54,21 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import { MobileExpenseSheet } from "@/components/expense-form/mobile-expense-sheet";
+import {
+  EXPENSE_FORM_ID,
+  expenseFormSchema,
+  getEmptyExpenseFormValues,
+  type ExpenseFormValues,
+} from "@/components/expense-form/schema";
+import {
+  invalidateExpenseRecords,
+  useExpenseRecords,
+} from "@/components/expense-form/use-expense-records";
 
-const FORM_ID = "add-expense-form";
-
-const formSchema = z.object({
-  amount: z
-    .number({
-      required_error: "Amount is required",
-      invalid_type_error: "Amount is required",
-    })
-    .min(0.01, "Amount must be greater than zero")
-    .positive("Amount must be positive"),
-  date: z.date(),
-  description: z.string().min(1, "Description is required"),
-  type: z.nativeEnum(ExpenseType),
-  category: z.string(),
-  paidBy: z.string(),
-  subcategory: z.string(),
-  tags: z.array(z.string()),
-});
-
-type FormValues = z.infer<typeof formSchema>;
+const FORM_ID = EXPENSE_FORM_ID;
+const formSchema = expenseFormSchema;
+type FormValues = ExpenseFormValues;
 
 interface AddExpenseDialogProps {
   open: boolean;
@@ -85,6 +78,7 @@ interface AddExpenseDialogProps {
   expense?: Expense | null;
   userId: string;
   defaultDate?: Date;
+  onDelete?: (expense: Expense) => void;
 }
 
 export function AddExpenseDialog({
@@ -95,8 +89,8 @@ export function AddExpenseDialog({
   expense,
   userId,
   defaultDate,
+  onDelete,
 }: AddExpenseDialogProps) {
-  const [records, setRecords] = useState<any[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const isMobile = useIsMobile();
 
@@ -114,23 +108,9 @@ export function AddExpenseDialog({
     },
   });
 
-  const service = expenseService;
   const isEditMode = Boolean(expense);
 
-  useEffect(() => {
-    const fetchRecords = async () => {
-      try {
-        const data = await service.getExpenses(userId);
-        setRecords(data);
-      } catch (error) {
-        console.error("Error fetching records:", error);
-      }
-    };
-
-    if (open) {
-      fetchRecords();
-    }
-  }, [userId, open, service]);
+  const records = useExpenseRecords(userId, open);
 
   useEffect(() => {
     if (!open) return;
@@ -147,16 +127,7 @@ export function AddExpenseDialog({
         type: expense.type,
       });
     } else {
-      form.reset({
-        date: defaultDate ?? new Date(),
-        amount: undefined,
-        description: "",
-        paidBy: "",
-        category: "",
-        subcategory: "",
-        tags: [],
-        type: ExpenseType.Need,
-      });
+      form.reset(getEmptyExpenseFormValues(defaultDate));
     }
   }, [expense, form, open, defaultDate]);
 
@@ -166,6 +137,7 @@ export function AddExpenseDialog({
     setIsSubmitting(true);
     try {
       await onSubmit(values);
+      invalidateExpenseRecords(userId);
       onOpenChange(false);
       form.reset();
     } catch (error) {
@@ -185,6 +157,22 @@ export function AddExpenseDialog({
     isSubmitting || (isEditMode && !form.formState.isDirty);
   const submitLabel = isEditMode ? "Update" : "Save";
   const submittingLabel = isEditMode ? "Updating..." : "Saving...";
+
+  if (isMobile) {
+    return (
+      <MobileExpenseSheet
+        open={open}
+        onOpenChange={onOpenChange}
+        onClosed={onClosed}
+        form={form}
+        records={records}
+        expense={expense}
+        isSubmitting={isSubmitting}
+        onValidSubmit={handleSubmit}
+        onDelete={onDelete}
+      />
+    );
+  }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

@@ -739,6 +739,10 @@ export function DashboardContent({ userId }: { userId: string }) {
         }}
         expense={editingExpense}
         userId={userId}
+        onDelete={(expense) => {
+          setDeleteExpenseId(expense.id);
+          setIsDeleteDialogOpen(true);
+        }}
       />
 
       <BulkUploadDialog
