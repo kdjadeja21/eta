@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -55,6 +55,10 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import {
+  MOBILE_EXPENSE_STEPS,
+  MobileExpenseSteps,
+} from "./add-expense-mobile-steps";
 
 const FORM_ID = "add-expense-form";
 
@@ -75,7 +79,7 @@ const formSchema = z.object({
   tags: z.array(z.string()),
 });
 
-type FormValues = z.infer<typeof formSchema>;
+export type FormValues = z.infer<typeof formSchema>;
 
 interface AddExpenseDialogProps {
   open: boolean;
@@ -98,6 +102,8 @@ export function AddExpenseDialog({
 }: AddExpenseDialogProps) {
   const [records, setRecords] = useState<any[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
+  const isAdvancingRef = useRef(false);
   const isMobile = useIsMobile();
 
   const form = useForm<FormValues>({
@@ -131,6 +137,11 @@ export function AddExpenseDialog({
       fetchRecords();
     }
   }, [userId, open, service]);
+
+  useEffect(() => {
+    if (!open) return;
+    setStepIndex(0);
+  }, [open, expense]);
 
   useEffect(() => {
     if (!open) return;
@@ -180,6 +191,27 @@ export function AddExpenseDialog({
     form.reset();
   };
 
+  const handleMobileBack = () => {
+    setStepIndex((current) => Math.max(current - 1, 0));
+  };
+
+  const handleMobileNext = async () => {
+    if (isAdvancingRef.current) return;
+    const step = MOBILE_EXPENSE_STEPS[stepIndex];
+    if (!step) return;
+
+    isAdvancingRef.current = true;
+    try {
+      const valid = await form.trigger(step.field);
+      if (!valid) return;
+      setStepIndex((current) =>
+        Math.min(current + 1, MOBILE_EXPENSE_STEPS.length - 1),
+      );
+    } finally {
+      isAdvancingRef.current = false;
+    }
+  };
+
   const selectedCategory = form.watch("category");
   const isSubmitDisabled =
     isSubmitting || (isEditMode && !form.formState.isDirty);
@@ -209,30 +241,53 @@ export function AddExpenseDialog({
           </div>
         )}
 
-        {/* Header */}
         <SheetHeader
           className={cn(
             "shrink-0 px-5",
-            isMobile ? "border-b pb-4 pt-1" : "pt-5 pb-4 pr-10"
+            isMobile ? "pb-3 pt-1" : "pt-5 pb-4 pr-10"
           )}
         >
           <SheetTitle className="text-lg">
             {expense ? "Edit Expense" : "Add Expense"}
           </SheetTitle>
-          <SheetDescription className="text-sm">
-            {expense
-              ? "Update the expense details below."
-              : "Enter the expense details below."}
-          </SheetDescription>
+          {isMobile ? (
+            <SheetDescription className="sr-only">
+              Enter one expense detail at a time.
+            </SheetDescription>
+          ) : (
+            <SheetDescription className="text-sm">
+              {expense
+                ? "Update the expense details below."
+                : "Enter the expense details below."}
+            </SheetDescription>
+          )}
         </SheetHeader>
 
-        {/* Scrollable form body */}
-        <div
-          className={cn(
-            "px-5",
-            isMobile ? "flex-1 overflow-y-auto py-5" : "py-4"
-          )}
-        >
+        {isMobile ? (
+          <Form {...form}>
+            <form
+              id={FORM_ID}
+              onSubmit={form.handleSubmit(handleSubmit)}
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <MobileExpenseSteps
+                form={form}
+                records={records}
+                selectedCategory={selectedCategory}
+                stepIndex={stepIndex}
+                isSubmitting={isSubmitting}
+                isSubmitDisabled={isSubmitDisabled}
+                submitLabel={submitLabel}
+                submittingLabel={submittingLabel}
+                onBack={handleMobileBack}
+                onNext={handleMobileNext}
+                onCancel={handleCancel}
+              />
+            </form>
+          </Form>
+        ) : (
+        <>
+        <div className="px-5 py-4">
           <Form {...form}>
             <form
               id={FORM_ID}
@@ -248,10 +303,9 @@ export function AddExpenseDialog({
                     <FormLabel>Amount</FormLabel>
                     <FormControl>
                       <Input
-                        autoFocus={!isMobile}
+                        autoFocus
                         type="number"
                         placeholder="0.00"
-                        className={cn(isMobile && "h-12 text-base")}
                         name={field.name}
                         ref={field.ref}
                         onBlur={field.onBlur}
@@ -290,8 +344,7 @@ export function AddExpenseDialog({
                             variant="outline"
                             className={cn(
                               "w-full justify-start pl-3 text-left font-normal",
-                              !field.value && "text-muted-foreground",
-                              isMobile && "h-12 text-base"
+                              !field.value && "text-muted-foreground"
                             )}
                           >
                             {field.value ? (
@@ -305,8 +358,7 @@ export function AddExpenseDialog({
                       </PopoverTrigger>
                       <PopoverContent
                         className="w-auto p-0"
-                        align={isMobile ? "center" : "start"}
-                        side={isMobile ? "bottom" : "bottom"}
+                        align="start"
                       >
                         <Calendar
                           value={field.value}
@@ -330,10 +382,7 @@ export function AddExpenseDialog({
                     <FormControl>
                       <Textarea
                         placeholder="Enter a description"
-                        className={cn(
-                          "resize-none",
-                          isMobile && "text-base min-h-[80px]"
-                        )}
+                        className="resize-none"
                         {...field}
                       />
                     </FormControl>
@@ -355,9 +404,7 @@ export function AddExpenseDialog({
                       value={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger
-                          className={cn("w-full", isMobile && "h-12 text-base")}
-                        >
+                        <SelectTrigger className="w-full">
                           <SelectValue placeholder="Select type" />
                         </SelectTrigger>
                       </FormControl>
@@ -530,21 +577,12 @@ export function AddExpenseDialog({
           </Form>
         </div>
 
-        {/* Footer — always anchored at bottom */}
-        <div
-          className={cn(
-            "shrink-0 border-t px-5",
-            isMobile ? "py-4 flex flex-row gap-3" : "py-4 flex flex-row-reverse gap-3"
-          )}
-        >
+        <div className="flex shrink-0 flex-row-reverse gap-3 border-t px-5 py-4">
           <Button
             type="submit"
             form={FORM_ID}
             disabled={isSubmitDisabled}
-            className={cn(
-              "cursor-pointer overflow-hidden",
-              isMobile && "flex-1 h-12 text-base"
-            )}
+            className="cursor-pointer overflow-hidden"
           >
             <span className="grid" aria-live="polite">
               <span
@@ -573,11 +611,13 @@ export function AddExpenseDialog({
             type="button"
             variant="outline"
             onClick={handleCancel}
-            className={cn("cursor-pointer", isMobile && "flex-1 h-12 text-base")}
+            className="cursor-pointer"
           >
             Cancel
           </Button>
         </div>
+        </>
+        )}
       </SheetContent>
     </Sheet>
   );
