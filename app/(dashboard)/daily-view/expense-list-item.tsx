@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const ACTIONS_WIDTH = 144;
+const ACTIONS_WIDTH = 148;
 const LOCK_THRESHOLD = 8;
 const SNAP_TRANSITION = "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)";
 
@@ -51,6 +51,7 @@ export function ExpenseListItem({
 }: ExpenseListItemProps) {
   const formatCurrency = useFormattedCurrency();
   const slideRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
   const swipeRef = useRef<SwipeState | null>(null);
   const offsetRef = useRef(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -62,6 +63,13 @@ export function ExpenseListItem({
     offsetRef.current = value;
     el.style.transition = animate ? SNAP_TRANSITION : "none";
     el.style.transform = `translate3d(${value}px, 0, 0)`;
+    const actions = actionsRef.current;
+    if (actions) {
+      const progress = Math.min(1, Math.max(0, -value / ACTIONS_WIDTH));
+      actions.style.transition = animate ? "opacity 200ms ease-out, transform 260ms cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+      actions.style.opacity = String(progress);
+      actions.style.transform = `scale(${0.92 + 0.08 * progress})`;
+    }
   }, []);
 
   const snapTo = useCallback(
@@ -167,7 +175,8 @@ export function ExpenseListItem({
       style={{ animationDelay: `${index * 40}ms`, animationDuration: "300ms" }}
     >
       <div
-        className="absolute inset-y-0 right-0 flex sm:hidden"
+        ref={actionsRef}
+        className="absolute inset-y-0 right-0 flex origin-right gap-2 pl-2 opacity-0 sm:hidden"
         style={{ width: ACTIONS_WIDTH }}
         aria-hidden={!isOpen}
       >
@@ -175,7 +184,7 @@ export function ExpenseListItem({
           type="button"
           tabIndex={isOpen ? 0 : -1}
           onClick={() => handleAction(onEdit)}
-          className="flex flex-1 flex-col items-center justify-center gap-1 bg-blue-600 text-[12px] font-medium text-white active:bg-blue-700"
+          className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-primary/25 bg-primary/15 text-[12px] font-medium text-primary transition-colors active:bg-primary/25"
         >
           <Pencil className="h-4 w-4" />
           Edit
@@ -184,7 +193,7 @@ export function ExpenseListItem({
           type="button"
           tabIndex={isOpen ? 0 : -1}
           onClick={() => handleAction(onDelete)}
-          className="flex flex-1 flex-col items-center justify-center gap-1 bg-red-600 text-[12px] font-medium text-white active:bg-red-700"
+          className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-destructive/25 bg-destructive/15 text-[12px] font-medium text-destructive transition-colors active:bg-destructive/25"
         >
           <Trash2 className="h-4 w-4" />
           Delete
