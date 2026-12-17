@@ -9,7 +9,10 @@ import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
 import { cn } from "@/lib/utils";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { useFormattedCurrency } from "@/lib/currency-utils";
-import { getExpenseTypeStyle } from "@/lib/expense-type-styles";
+import {
+  getExpenseTypeStyle,
+  recordCardDarkElevation,
+} from "@/lib/expense-type-styles";
 import { formatExpenseType } from "@/lib/types";
 import {
   DropdownMenu,
@@ -200,6 +203,7 @@ export function ExpenseListItem({
       className={cn(
         "group relative flex items-center gap-3.5 overflow-hidden rounded-xl border border-border/60 border-l-[3px] px-4 py-3.5",
         "shadow-sm transition-[border-color,box-shadow] duration-150 sm:gap-4 sm:p-4",
+        recordCardDarkElevation,
         typeStyle.card,
         typeStyle.accent,
         typeStyle.hover

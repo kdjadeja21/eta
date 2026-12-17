@@ -5,6 +5,7 @@ import { isToday } from "date-fns";
 import { ArrowDownUp, Check, Receipt } from "lucide-react";
 import { ExpenseListItem } from "./expense-list-item";
 import type { Expense } from "@/lib/expense-service";
+import { recordCardDarkElevation } from "@/lib/expense-type-styles";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -64,7 +65,8 @@ function ExpenseListSkeleton() {
         <div
           key={i}
           className={cn(
-            "flex animate-pulse items-center gap-3.5 rounded-xl border border-border/60 border-l-[3px] bg-card px-4 py-3.5",
+            "flex animate-pulse items-center gap-3.5 rounded-xl border border-border/60 border-l-[3px] bg-card px-4 py-3.5 shadow-sm",
+            recordCardDarkElevation,
             skeletonAccents[i]
           )}
         >
@@ -144,7 +146,12 @@ export function ExpenseList({
       {isLoading ? (
         <ExpenseListSkeleton />
       ) : expenses.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-[20px] bg-card px-6 py-16 text-center shadow-[0_1px_8px_rgba(15,23,42,0.07)] dark:shadow-none dark:ring-1 dark:ring-border">
+        <div
+          className={cn(
+            "flex flex-col items-center justify-center rounded-[20px] bg-card px-6 py-16 text-center shadow-[0_1px_8px_rgba(15,23,42,0.07)]",
+            recordCardDarkElevation,
+          )}
+        >
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
             <Receipt className="h-7 w-7 text-muted-foreground" />
           </div>
