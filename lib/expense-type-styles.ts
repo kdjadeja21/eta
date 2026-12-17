@@ -8,9 +8,13 @@ export interface ExpenseTypeStyle {
   hover: string;
 }
 
+/** Light `shadow-sm` disappears on slate. Dark cards need a lighter face, a top highlight, and a contact shadow. */
+export const recordCardDarkElevation =
+  "dark:bg-[color-mix(in_srgb,var(--card)_88%,white)] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1),0_1px_2px_rgba(0,0,0,0.6),0_8px_16px_-6px_rgba(0,0,0,0.7)]";
+
 const EXPENSE_TYPE_STYLES: Record<ExpenseType, ExpenseTypeStyle> = {
   [ExpenseType.Need]: {
-    card: "bg-card dark:bg-card/95",
+    card: "bg-card",
     tint:
       "bg-[linear-gradient(90deg,rgba(16,185,129,0.08),rgba(16,185,129,0.025)_34%,transparent_72%)] dark:bg-[linear-gradient(90deg,rgba(16,185,129,0.09),rgba(16,185,129,0.025)_34%,transparent_72%)]",
     badge:
@@ -19,7 +23,7 @@ const EXPENSE_TYPE_STYLES: Record<ExpenseType, ExpenseTypeStyle> = {
     hover: "sm:hover:border-emerald-600/20 dark:sm:hover:border-emerald-500/20",
   },
   [ExpenseType.Want]: {
-    card: "bg-card dark:bg-card/95",
+    card: "bg-card",
     tint:
       "bg-[linear-gradient(90deg,rgba(59,130,246,0.08),rgba(59,130,246,0.025)_34%,transparent_72%)] dark:bg-[linear-gradient(90deg,rgba(59,130,246,0.09),rgba(59,130,246,0.025)_34%,transparent_72%)]",
     badge:
@@ -28,7 +32,7 @@ const EXPENSE_TYPE_STYLES: Record<ExpenseType, ExpenseTypeStyle> = {
     hover: "sm:hover:border-blue-600/20 dark:sm:hover:border-blue-500/20",
   },
   [ExpenseType.NotSure]: {
-    card: "bg-card dark:bg-card/95",
+    card: "bg-card",
     tint:
       "bg-[linear-gradient(90deg,rgba(245,158,11,0.08),rgba(245,158,11,0.025)_34%,transparent_72%)] dark:bg-[linear-gradient(90deg,rgba(245,158,11,0.09),rgba(245,158,11,0.025)_34%,transparent_72%)]",
     badge:
