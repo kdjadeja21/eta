@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ModeToggle } from "@/components/mode-toggle";
 import versionData from "@/lib/version.json";
+import { RefreshButton } from "./refresh-button";
 import { VersionDetails } from "./version-details";
 import { VersionScreen } from "./version-screen";
 
@@ -21,7 +22,10 @@ export default function VersionPage() {
           <span className="text-xl">💰</span>
           <span>Expense Tracker</span>
         </Link>
-        <ModeToggle />
+        <div className="flex items-center gap-2">
+          <RefreshButton />
+          <ModeToggle />
+        </div>
       </header>
 
       <main className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 py-2 sm:px-4 sm:py-3 [@media(max-height:560px)]:py-1.5 [@media(max-height:360px)]:py-1">

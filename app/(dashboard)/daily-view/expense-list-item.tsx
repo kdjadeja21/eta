@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { format } from "date-fns";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import { PendingSyncBadge } from "@/components/pending-sync-icon";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
 import { cn } from "@/lib/utils";
@@ -14,12 +14,6 @@ import {
   recordCardDarkElevation,
 } from "@/lib/expense-type-styles";
 import { formatExpenseType } from "@/lib/types";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 
 const ACTIONS_WIDTH = 148;
 const LOCK_THRESHOLD = 8;
@@ -260,36 +254,6 @@ export function ExpenseListItem({
       <p className="relative shrink-0 text-[15px] font-semibold tabular-nums text-foreground sm:text-base">
         {formatCurrency(expense.amount)}
       </p>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label="Expense options"
-            className="relative ml-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-36">
-          <DropdownMenuItem
-            disabled={expense.pending}
-            onClick={() => onEdit(expense)}
-            className="cursor-pointer gap-2"
-          >
-            <Pencil className="h-4 w-4" />
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={expense.pending}
-            onClick={() => onDelete(expense)}
-            className="cursor-pointer gap-2 text-destructive focus:text-destructive"
-          >
-            <Trash2 className="h-4 w-4" />
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
     </article>
       </div>
     </div>
