@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import {
   startTransition,
   useCallback,
@@ -40,7 +41,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AddExpenseDialog } from "../dashboard/add-expense-dialog";
+const AddExpenseDialog = dynamic(
+  () =>
+    import("../dashboard/add-expense-dialog").then((m) => m.AddExpenseDialog),
+  { ssr: false },
+);
 import { DailyHeroCard } from "./daily-hero-card";
 import { ExpenseList } from "./expense-list";
 import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
@@ -125,6 +130,10 @@ export function DailyViewContent({
   const [isAddOpen, setIsAddOpen] = useState(initialAddOpen);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
+  const [hasOpenedDialog, setHasOpenedDialog] = useState(false);
+  if ((isAddOpen || editingExpense) && !hasOpenedDialog) {
+    setHasOpenedDialog(true);
+  }
   const openAddExpense = useCallback(() => setIsAddOpen(true), []);
   useRegisterMobileAddExpense(openAddExpense);
 
@@ -136,21 +145,31 @@ export function DailyViewContent({
     try {
       const dayStart = startOfDay(selectedDate);
       const dayEnd = endOfDay(selectedDate);
-      const yesterdayStart = startOfDay(subDays(selectedDate, 1));
-      const yesterdayEnd = endOfDay(subDays(selectedDate, 1));
+      const yesterday = subDays(selectedDate, 1);
       const weekStart = startOfWeek(selectedDate, {
         weekStartsOn: EXPENSE_FAST_WEEK_STARTS_ON,
       });
       const weekEnd = endOfWeek(selectedDate, {
         weekStartsOn: EXPENSE_FAST_WEEK_STARTS_ON,
       });
+      const rangeStart = isSameDay(selectedDate, weekStart)
+        ? startOfDay(yesterday)
+        : weekStart;
 
-      const [dayExpenses, previousDayTotal, loadedWeekExpenses] =
-        await Promise.all([
-          expenseService.getExpenses(userId, dayStart, dayEnd),
-          expenseService.getTotalExpenses(userId, yesterdayStart, yesterdayEnd),
-          expenseService.getExpenses(userId, weekStart, weekEnd),
-        ]);
+      const rangeExpenses = await expenseService.getExpenses(
+        userId,
+        rangeStart,
+        weekEnd,
+      );
+      const dayExpenses = rangeExpenses.filter(
+        (expense) => expense.date >= dayStart && expense.date <= dayEnd,
+      );
+      const previousDayTotal = rangeExpenses
+        .filter((expense) => isSameDay(expense.date, yesterday))
+        .reduce((sum, expense) => sum + expense.amount, 0);
+      const loadedWeekExpenses = rangeExpenses.filter(
+        (expense) => expense.date >= weekStart && expense.date <= weekEnd,
+      );
 
       setExpenses(dayExpenses);
       setWeekExpenses(loadedWeekExpenses);
@@ -337,6 +356,8 @@ export function DailyViewContent({
         onDelete={(expense) => setDeletingExpense(expense)}
       />
 
+      {hasOpenedDialog && (
+        <>
       {/* Add expense dialog */}
       <AddExpenseDialog
         open={isAddOpen}
@@ -357,6 +378,8 @@ export function DailyViewContent({
         userId={userId}
         onDelete={(expense) => setDeletingExpense(expense)}
       />
+        </>
+      )}
 
       {/* Delete confirmation */}
       <AlertDialog

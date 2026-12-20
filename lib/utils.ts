@@ -1,8 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import ExcelJS from "exceljs";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { formatExpenseType, ExpenseType } from "@/lib/types";
 
 export function cn(...inputs: ClassValue[]) {
@@ -275,6 +272,7 @@ export async function exportToExcel({
   fileName?: string;
   formatCurrency?: (amount: number) => string;
 }) {
+  const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
   const worksheet = workbook.addWorksheet("Records");
 
@@ -382,7 +380,7 @@ export async function exportToExcel({
  * @param dateRange - { from: Date, to: Date }
  * @param fileName - Optional file name
  */
-export function exportToPDF({
+export async function exportToPDF({
   data,
   fullName,
   dateRange,
@@ -395,6 +393,10 @@ export function exportToPDF({
   fileName?: string;
   formatCurrency?: (amount: number) => string;
 }) {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import("jspdf"),
+    import("jspdf-autotable"),
+  ]);
   const doc = new jsPDF();
   doc.setFontSize(14);
   doc.text(`User: ${fullName}`, 14, 14);
