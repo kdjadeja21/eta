@@ -1,0 +1,135 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  background-color: #c8ebff;
+  mask-image: linear-gradient(#000 89%, transparent);
+}
+
+:global(.dark) .scene {
+  background-color: #031329;
+}
+
+.panorama {
+  position: absolute;
+  left: 74%;
+  bottom: 0;
+  width: max(100%, 180cqh);
+  height: 66%;
+  transform: translateX(-74%);
+  mask-image: linear-gradient(transparent, #000 22%);
+}
+
+.panorama > *,
+.moonLayer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.day,
+.nightPainting {
+  background-size: 100% 100%;
+}
+
+/* Only the painting for the active theme is requested until the page is idle. */
+:global(html:not(.dark)) .day,
+.scene[data-preloaded] .day {
+  background-image: url("/daily-view/day.webp");
+}
+
+:global(.dark) .nightPainting,
+.scene[data-preloaded] .nightPainting {
+  background-image: url("/daily-view/night.webp");
+}
+
+.nightPainting {
+  position: absolute;
+  inset: 0;
+}
+
+.evening {
+  background:
+    radial-gradient(ellipse 40% 48% at 67% 50%, #ffb43caa, transparent 85%),
+    linear-gradient(to bottom, #af86afc7 0%, #ff8c68c9 28%, #ffc056d4 47%, #fa836538 62%, #ff723b24 76%, #42355e80 100%);
+}
+
+.afterglow {
+  background:
+    radial-gradient(ellipse 35% 29% at 66% 46%, #ff805633, transparent 94%),
+    linear-gradient(to bottom, #0e163cfa, #4a2259b0 28%, #902e551a 48%, #1719458c 75%, #000f29eb 100%);
+}
+
+.night,
+.evening,
+.afterglow {
+  opacity: 0;
+}
+
+:global(.dark) .night {
+  opacity: 1;
+}
+
+/* Sun and moon are positioned by script, so keep them hidden until then. */
+.scene:not([data-painted]) .light,
+.scene:not([data-painted]) .moonLayer {
+  visibility: hidden;
+}
+
+@media (min-width: 531px) and (max-width: 740px) {
+  .panorama {
+    left: 72%;
+    width: max(100%, 210cqh);
+    height: 74%;
+    transform: translateX(-72%);
+  }
+}
+
+@media (min-width: 741px) {
+  .scene {
+    mask-image: linear-gradient(#000 87%, transparent);
+  }
+
+  .panorama {
+    --scene-width: 330cqh;
+    left: 68%;
+    top: -5%;
+    bottom: auto;
+    width: max(100%, var(--scene-width));
+    height: 110%;
+    transform: translateX(-68%);
+    mask-image: none;
+    background: linear-gradient(#bfe8fc 4%, #cfeefb 23%, #e1f3f7 41%, #f0f5f2 59%, #fdf8eb 77%, #e2eeee 87%, #deedec);
+  }
+
+  .panorama .day,
+  .panorama .light,
+  .panorama .nightPainting,
+  .panorama .moonLayer {
+    left: auto;
+    right: 0;
+    width: var(--scene-width);
+    height: 100%;
+  }
+
+  .panorama .night {
+    background: linear-gradient(#000d21, #000e24 65%, #01142c);
+  }
+
+  .panorama .day,
+  .panorama .nightPainting {
+    mask-image: linear-gradient(to right, transparent, #000 17%);
+  }
+
+  .panorama .evening,
+  .panorama .afterglow {
+    background-size: var(--scene-width) 100%, 100% 100%;
+    background-position: right center, center;
+    background-repeat: no-repeat;
+  }
+}

@@ -2,11 +2,9 @@
 
 import { useState, useMemo } from "react";
 import { isToday } from "date-fns";
-import { ArrowDownUp, Check, Receipt } from "lucide-react";
+import { ArrowDownUp, Check, ChevronDown, Leaf } from "lucide-react";
 import { ExpenseListItem } from "./expense-list-item";
 import type { Expense } from "@/lib/expense-service";
-import { recordCardDarkElevation } from "@/lib/expense-type-styles";
-import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,25 +50,14 @@ interface ExpenseListProps {
 }
 
 function ExpenseListSkeleton() {
-  const skeletonAccents = [
-    "border-l-emerald-600/25",
-    "border-l-blue-600/25",
-    "border-l-amber-600/25",
-    "border-l-emerald-600/25",
-  ];
-
   return (
-    <div className="space-y-2.5">
+    <div>
       {Array.from({ length: 4 }).map((_, i) => (
         <div
           key={i}
-          className={cn(
-            "flex animate-pulse items-center gap-3.5 rounded-xl border border-border/60 border-l-[3px] bg-card px-4 py-3.5 shadow-sm",
-            recordCardDarkElevation,
-            skeletonAccents[i]
-          )}
+          className="flex animate-pulse items-center gap-3 border-b py-4"
         >
-          <div className="h-10 w-10 rounded-lg bg-muted" />
+          <div className="size-12 rounded-full bg-muted" />
           <div className="flex-1 space-y-2">
             <div className="h-4 w-28 rounded bg-muted" />
             <div className="h-3 w-36 rounded bg-muted" />
@@ -96,33 +83,28 @@ export function ExpenseList({
     [expenses, sortKey]
   );
 
-  const transactionLabel = isToday(selectedDate)
-    ? `${expenses.length} transaction${expenses.length !== 1 ? "s" : ""} today`
-    : `${expenses.length} transaction${expenses.length !== 1 ? "s" : ""}`;
-
   const currentSortLabel = SORT_OPTIONS.find((o) => o.key === sortKey)?.label;
 
   return (
-    <section className="mt-7 sm:mt-8">
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[22px] font-bold leading-tight text-foreground sm:text-xl">
+    <section className="mt-4">
+      <div className="mb-1 flex min-h-11 items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <h2 className="daily-display text-[1.6rem] leading-tight text-foreground">
             Expenses
           </h2>
-          <p className="mt-1 text-[13px] text-muted-foreground sm:text-sm">
-            {isLoading ? "Loading..." : transactionLabel}
-          </p>
+          {!isLoading && <CountBadge count={expenses.length} />}
         </div>
-        <div className="mt-0.5 flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="h-7 gap-1.5 rounded-full border-0 bg-card px-3 text-[12px] font-medium text-muted-foreground shadow-sm hover:bg-card/80 dark:shadow-none dark:ring-1 dark:ring-border"
+                className="h-10 gap-1.5 px-1 text-[13px] font-medium text-muted-foreground"
               >
-                <ArrowDownUp className="h-3 w-3" />
+                <ArrowDownUp />
                 {currentSortLabel}
+                <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[180px]">
@@ -146,24 +128,19 @@ export function ExpenseList({
       {isLoading ? (
         <ExpenseListSkeleton />
       ) : expenses.length === 0 ? (
-        <div
-          className={cn(
-            "flex flex-col items-center justify-center rounded-[20px] bg-card px-6 py-16 text-center shadow-[0_1px_8px_rgba(15,23,42,0.07)]",
-            recordCardDarkElevation,
-          )}
-        >
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-            <Receipt className="h-7 w-7 text-muted-foreground" />
-          </div>
-          <p className="font-semibold text-foreground">No expenses yet</p>
-          <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+        <div className="flex flex-col items-center px-6 py-12 text-center text-muted-foreground">
+          <Leaf className="size-8" aria-hidden />
+          <p className="daily-display mt-3 text-lg text-foreground">
+            No expenses yet
+          </p>
+          <p className="mt-1 max-w-xs text-sm">
             {isToday(selectedDate)
-              ? "Tap Add Expense to record your first transaction for today."
+              ? "Tap Add to record your first transaction for today."
               : "No transactions were recorded on this day."}
           </p>
         </div>
       ) : (
-        <div className="space-y-2.5 pb-28 sm:space-y-3 sm:pb-24">
+        <div>
           {sortedExpenses.map((expense, index) => (
             <ExpenseListItem
               key={expense.id}
@@ -176,5 +153,16 @@ export function ExpenseList({
         </div>
       )}
     </section>
+  );
+}
+
+function CountBadge({ count }: { count: number }) {
+  return (
+    <span className="min-w-7 rounded-[9px] bg-muted px-2 py-0.5 text-center text-sm font-bold text-muted-foreground">
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">
+        {count} transaction{count === 1 ? "" : "s"}
+      </span>
+    </span>
   );
 }

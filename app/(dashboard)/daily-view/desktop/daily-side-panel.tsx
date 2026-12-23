@@ -1,10 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { format, isToday } from "date-fns";
-import { ChevronLeft, ChevronRight, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { getCategoryIcon } from "@/lib/category-icons";
-import CountUp from "@/components/count-up";
 import { useFormattedCurrency } from "@/lib/currency-utils";
 import type { Expense } from "@/lib/expense-service";
 import { ExpenseType, formatExpenseType } from "@/lib/types";
@@ -12,90 +9,26 @@ import { cn } from "@/lib/utils";
 import { summarizeDay } from "./summarize-day";
 import { WeeklyFastDayMessage } from "../weekly-fast-day-message";
 
-interface DailyDesktopBriefProps {
-  selectedDate: Date;
+interface DailySidePanelProps {
   expenses: Expense[];
   totalSpent: number;
-  trendPercent: number | null;
   weeklyFastDayCount: number;
   isLoading: boolean;
-  canGoNext: boolean;
-  onPrev: () => void;
-  onNext: () => void;
-  onGoToToday: () => void;
 }
 
-export function DailyDesktopBrief({
-  selectedDate,
+export function DailySidePanel({
   expenses,
   totalSpent,
-  trendPercent,
   weeklyFastDayCount,
   isLoading,
-  canGoNext,
-  onPrev,
-  onNext,
-  onGoToToday,
-}: DailyDesktopBriefProps) {
+}: DailySidePanelProps) {
   const formatCurrency = useFormattedCurrency();
-  const { categories, paymentMethods, types, transactionCount } = summarizeDay(expenses);
+  const { categories, paymentMethods, types } = summarizeDay(expenses);
   const showPaymentMethods = categories.length === 0 && paymentMethods.length > 0;
-  const viewingToday = isToday(selectedDate);
 
   return (
-    <aside className="lg:pr-10">
-      <div className="flex items-center gap-4">
-        <DayStepButton label="Previous day" onClick={onPrev}>
-          <ChevronLeft className="size-4" />
-        </DayStepButton>
-        <div className="min-w-0">
-          <p className="text-5xl font-semibold tracking-tight tabular-nums">
-            {format(selectedDate, "d")}
-          </p>
-          <p className="mt-1 text-sm font-medium">
-            {format(selectedDate, "MMMM yyyy")}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {viewingToday ? "Today" : format(selectedDate, "EEEE")}
-          </p>
-        </div>
-        <DayStepButton label="Next day" onClick={onNext} disabled={!canGoNext}>
-          <ChevronRight className="size-4" />
-        </DayStepButton>
-      </div>
-
-      {!viewingToday && (
-        <button
-          type="button"
-          onClick={onGoToToday}
-          className="mt-4 text-sm font-medium text-primary hover:underline"
-        >
-          Jump to today
-        </button>
-      )}
-
-      <div className="mt-8">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Spent
-        </p>
-        {isLoading ? (
-          <div className="mt-3 h-10 w-40 animate-pulse rounded-md bg-muted" />
-        ) : (
-          <p className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">
-            <CountUp end={totalSpent} duration={600} />
-          </p>
-        )}
-        <p className="mt-2 text-sm text-muted-foreground">
-          {isLoading
-            ? "Loading this day…"
-            : daySummary(transactionCount, trendPercent)}
-        </p>
-        <WeeklyFastDayMessage
-          count={weeklyFastDayCount}
-          isLoading={isLoading}
-          className="mt-4 text-left"
-        />
-      </div>
+    <aside className="hidden rounded-[20px] border p-6 md:block">
+      <WeeklyFastDayMessage count={weeklyFastDayCount} isLoading={isLoading} />
 
       <TypeMix
         types={types}
@@ -104,10 +37,10 @@ export function DailyDesktopBrief({
         formatCurrency={formatCurrency}
       />
 
-      <div className="mt-8">
-        <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+      <div className="mt-7">
+        <h3 className="daily-display text-lg">
           {showPaymentMethods ? "Payment methods" : "Categories"}
-        </p>
+        </h3>
         {isLoading ? (
           <div className="mt-4 space-y-3">
             {Array.from({ length: 4 }).map((_, index) => (
@@ -167,7 +100,7 @@ function BreakdownList({
             <BreakdownIcon kind={icon} label={row.label} />
             <span className="min-w-0 flex-1 truncate text-sm">{row.label}</span>
             <span className="text-xs tabular-nums text-muted-foreground">{share}%</span>
-            <span className="w-24 text-right text-sm tabular-nums">
+            <span className="daily-numeric shrink-0 text-right text-sm">
               {formatCurrency(row.amount)}
             </span>
           </li>
@@ -180,11 +113,15 @@ function BreakdownList({
 function BreakdownIcon({ kind, label }: { kind: "category" | "payment"; label: string }) {
   switch (kind) {
     case "category": {
-      const { icon: Icon, color } = getCategoryIcon(label);
-      return <Icon className={cn("size-4 shrink-0", color)} />;
+      const { icon: Icon, bg, color } = getCategoryIcon(label);
+      return (
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full daily-art", bg)}>
+          <Icon className={cn("size-3.5", color)} />
+        </span>
+      );
     }
     case "payment":
-      return <Wallet className="size-4 shrink-0 text-muted-foreground" />;
+      return <Wallet className="mx-1.5 size-4 shrink-0 text-muted-foreground" />;
     default: {
       const exhaustive: never = kind;
       return exhaustive;
@@ -237,46 +174,14 @@ function TypeMix({
   );
 }
 
-function DayStepButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      disabled={disabled}
-      className="flex size-9 items-center justify-center rounded-full border bg-background text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-35"
-    >
-      {children}
-    </button>
-  );
-}
-
-function daySummary(count: number, trendPercent: number | null) {
-  const transactions = `${count} transaction${count === 1 ? "" : "s"}`;
-  if (trendPercent === null) return transactions;
-  if (trendPercent === 0) return `${transactions} · same as yesterday`;
-  const direction = trendPercent > 0 ? "more" : "less";
-  return `${transactions} · ${Math.abs(trendPercent)}% ${direction} than yesterday`;
-}
-
 function typeBarClass(type: ExpenseType): string {
   switch (type) {
     case ExpenseType.Need:
-      return "bg-emerald-500";
+      return "bg-primary";
     case ExpenseType.Want:
-      return "bg-blue-500";
+      return "bg-[#df9b60]";
     case ExpenseType.NotSure:
-      return "bg-amber-500";
+      return "bg-[#7b9bcb]";
     default: {
       const exhaustive: never = type;
       return exhaustive;
