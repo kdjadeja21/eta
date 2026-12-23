@@ -1,7 +1,6 @@
 "use client";
 
 import { Sprout } from "lucide-react";
-import { useFormattedCurrency } from "@/lib/currency-utils";
 
 interface WeeklyFastDayMessageProps {
   count: number;
@@ -12,8 +11,6 @@ export function WeeklyFastDayMessage({
   count,
   isLoading,
 }: WeeklyFastDayMessageProps) {
-  const formatCurrency = useFormattedCurrency();
-
   if (isLoading) return <span>Checking this week…</span>;
 
   const goalMet = count >= 1;
@@ -24,17 +21,13 @@ export function WeeklyFastDayMessage({
       <Sprout className="daily-delta size-[18px] shrink-0" aria-hidden />
       {goalMet ? (
         <span>
-          Great job! You&apos;ve already fasted for{" "}
           <b className="daily-delta tabular-nums">
-            {count} {dayLabel}
+            {count} fast {dayLabel}
           </b>{" "}
-          this week.
+          this week. Nice!
         </span>
       ) : (
-        <span>
-          Fast at least one day this week — no completed days at{" "}
-          <b className="tabular-nums">{formatCurrency(0)}</b> yet.
-        </span>
+        <span>No fast day yet this week</span>
       )}
     </>
   );
