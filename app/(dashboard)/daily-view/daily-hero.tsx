@@ -5,18 +5,24 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
 import { format, isThisYear, isToday, isYesterday } from "date-fns";
+import { useAmountPrivacy } from "@/components/amount-privacy";
 import CountUp from "@/components/count-up";
 import { useFormattedCurrency } from "@/lib/currency-utils";
+import { DailyInsights, type InsightSlide } from "./daily-insights";
 import { DailyLandscape } from "./daily-landscape";
+import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
 
 interface DailyHeroProps {
   selectedDate: Date;
   totalSpent: number;
   trendPercent: number | null;
+  weeklyFastDayCount: number;
   isLoading: boolean;
   canGoNext: boolean;
   onPrev: () => void;
@@ -35,6 +41,7 @@ export function DailyHero({
   selectedDate,
   totalSpent,
   trendPercent,
+  weeklyFastDayCount,
   isLoading,
   canGoNext,
   onPrev,
@@ -42,9 +49,29 @@ export function DailyHero({
   onGoToToday,
 }: DailyHeroProps) {
   const formatCurrency = useFormattedCurrency();
+  const { isHidden, toggle } = useAmountPrivacy();
   const viewingToday = isToday(selectedDate);
   const digits = formatCurrency(totalSpent).replace(/[.,]\d{2}(?=\D*$)/, "")
     .length;
+
+  const slides: InsightSlide[] = [];
+  if (!isLoading && trendPercent !== null) {
+    slides.push({
+      label: "Daily comparison",
+      content: (
+        <Comparison percent={trendPercent} viewingToday={viewingToday} />
+      ),
+    });
+  }
+  slides.push({
+    label: "Weekly fast days",
+    content: (
+      <WeeklyFastDayMessage
+        count={weeklyFastDayCount}
+        isLoading={isLoading}
+      />
+    ),
+  });
 
   return (
     <section className="daily-on-sky relative isolate -mt-[4.5rem] flex min-h-[clamp(270px,37svh,460px)] flex-col pt-[4.5rem]">
@@ -73,25 +100,42 @@ export function DailyHero({
           </StepButton>
         </div>
 
-        {isLoading ? (
-          <div className="mt-3 h-14 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64" />
-        ) : (
-          <h1
-            aria-label={`Total spent ${formatCurrency(totalSpent)}`}
-            className="daily-numeric mt-1.5 text-[length:min(3.4rem,calc(120vw/var(--digits)))] leading-[1.15] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(5rem,calc(70vw/var(--digits)))]"
-            style={{ "--digits": Math.max(digits, 3) } as CSSProperties}
-          >
-            <span aria-hidden="true">
-              <CountUp end={totalSpent} duration={600} dimDecimals />
-            </span>
-          </h1>
-        )}
-
-        <p className="mt-1.5 flex min-h-6 items-center gap-1.5 text-sm md:text-base">
-          {!isLoading && trendPercent !== null && (
-            <Comparison percent={trendPercent} viewingToday={viewingToday} />
+        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5">
+          {isLoading ? (
+            <div className="h-11 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64" />
+          ) : (
+            <h1
+              aria-label={`Total spent ${formatCurrency(totalSpent)}`}
+              className="daily-numeric text-[length:min(clamp(2.5rem,5.95svh,3.7rem),calc(68vw/var(--digits)))] leading-[1.15] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(6.1vw,9svh,calc(71vw/var(--digits)),6rem)]"
+              style={{ "--digits": Math.max(digits, 3) } as CSSProperties}
+            >
+              <span aria-hidden="true">
+                <CountUp end={totalSpent} duration={600} dimDecimals />
+              </span>
+            </h1>
           )}
-        </p>
+          <button
+            type="button"
+            aria-label={isHidden ? "Show amounts" : "Hide amounts"}
+            title={isHidden ? "Show amounts" : "Hide amounts"}
+            onClick={toggle}
+            className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-full opacity-70 transition hover:opacity-100 active:scale-95 md:mt-2.5"
+          >
+            {isHidden ? (
+              <EyeOff className="size-[21px]" aria-hidden />
+            ) : (
+              <Eye className="size-[21px]" aria-hidden />
+            )}
+          </button>
+        </div>
+
+        <div className="mt-1 min-h-6 md:mt-2">
+          {isHidden ? (
+            <p className="text-sm md:text-base">Total spent</p>
+          ) : (
+            <DailyInsights slides={slides} />
+          )}
+        </div>
       </div>
     </section>
   );

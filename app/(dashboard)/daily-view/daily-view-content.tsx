@@ -46,9 +46,9 @@ const AddExpenseDialog = dynamic(
     import("../dashboard/add-expense-dialog").then((m) => m.AddExpenseDialog),
   { ssr: false },
 );
+import { AmountPrivacyProvider } from "@/components/amount-privacy";
 import { DailyHero } from "./daily-hero";
 import { ExpenseList } from "./expense-list";
-import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
 import { DailyDesktopLedger } from "./desktop/daily-desktop-ledger";
 import { DailySidePanel } from "./desktop/daily-side-panel";
 import { useRegisterMobileAddExpense } from "../mobile-add-expense";
@@ -311,11 +311,12 @@ export function DailyViewContent({
   };
 
   return (
-    <>
+    <AmountPrivacyProvider>
       <DailyHero
         selectedDate={selectedDate}
         totalSpent={totalSpent}
         trendPercent={trendPercent}
+        weeklyFastDayCount={weeklyFastDayCount}
         isLoading={isLoading}
         canGoNext={canGoNext}
         onPrev={goToPrev}
@@ -325,11 +326,6 @@ export function DailyViewContent({
 
       <div className="daily-wrap pt-3 pb-4 md:grid md:items-start md:gap-12 md:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="md:hidden">
-          <WeeklyFastDayMessage
-            count={weeklyFastDayCount}
-            isLoading={isLoading}
-          />
-
           <ExpenseList
             expenses={optimisticExpenses}
             selectedDate={selectedDate}
@@ -352,7 +348,6 @@ export function DailyViewContent({
         <DailySidePanel
           expenses={optimisticExpenses}
           totalSpent={totalSpent}
-          weeklyFastDayCount={weeklyFastDayCount}
           isLoading={isLoading}
         />
       </div>
@@ -413,6 +408,6 @@ export function DailyViewContent({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </AmountPrivacyProvider>
   );
 }
