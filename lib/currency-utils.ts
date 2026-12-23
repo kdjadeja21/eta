@@ -1,3 +1,4 @@
+import { useAmountPrivacy } from "@/components/amount-privacy";
 import { useCurrency } from "@/components/currency-context";
 
 export type CurrencyInfo = {
@@ -43,6 +44,8 @@ export function formatCurrencyAmount(
  */
 export function useFormattedCurrency(options?: Intl.NumberFormatOptions) {
   const { currency } = useCurrency();
+  const { isHidden } = useAmountPrivacy();
 
-  return (amount: number) => formatCurrencyAmount(amount, currency, options);
+  return (amount: number) =>
+    isHidden ? "••••" : formatCurrencyAmount(amount, currency, options);
 }

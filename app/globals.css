@@ -192,11 +192,6 @@
   filter: brightness(calc(1 - 0.16 * var(--daily-tone)));
 }
 
-.daily-caution {
-  background: color-mix(in srgb, #fff0d5, #33291a var(--daily-surface-mix));
-  color: color-mix(in srgb, #935008, #f3c678 var(--daily-ink-mix));
-}
-
 .daily-step {
   background: color-mix(in srgb, #ffffff85, #ffffff21 var(--daily-surface-mix));
 }

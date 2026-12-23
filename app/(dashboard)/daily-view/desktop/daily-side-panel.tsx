@@ -7,19 +7,16 @@ import type { Expense } from "@/lib/expense-service";
 import { ExpenseType, formatExpenseType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { summarizeDay } from "./summarize-day";
-import { WeeklyFastDayMessage } from "../weekly-fast-day-message";
 
 interface DailySidePanelProps {
   expenses: Expense[];
   totalSpent: number;
-  weeklyFastDayCount: number;
   isLoading: boolean;
 }
 
 export function DailySidePanel({
   expenses,
   totalSpent,
-  weeklyFastDayCount,
   isLoading,
 }: DailySidePanelProps) {
   const formatCurrency = useFormattedCurrency();
@@ -28,8 +25,6 @@ export function DailySidePanel({
 
   return (
     <aside className="hidden rounded-[20px] border p-6 md:block">
-      <WeeklyFastDayMessage count={weeklyFastDayCount} isLoading={isLoading} />
-
       <TypeMix
         types={types}
         totalSpent={totalSpent}
@@ -141,11 +136,11 @@ function TypeMix({
   formatCurrency: (amount: number) => string;
 }) {
   if (isLoading) {
-    return <div className="mt-6 h-2 animate-pulse rounded-full bg-muted" />;
+    return <div className="h-2 animate-pulse rounded-full bg-muted" />;
   }
 
   return (
-    <div className="mt-6">
+    <div>
       <div className="flex h-2 overflow-hidden rounded-full bg-muted">
         {types.map((entry) => {
           const width = totalSpent > 0 ? (entry.amount / totalSpent) * 100 : 0;
