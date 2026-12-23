@@ -46,11 +46,14 @@ export default function CountUp({
   duration = 1000,
   fit = false,
   className,
+  dimDecimals = false,
 }: {
   end: number;
   duration?: number;
   fit?: boolean;
   className?: string;
+  /** Renders the two decimal places smaller and faded. Not applied with `fit`. */
+  dimDecimals?: boolean;
 }) {
   const formattedAmount = useFormattedCurrency();
   const [value, setValue] = useState(0);
@@ -191,6 +194,21 @@ export default function CountUp({
   }, [end, fit, formattedEnd]);
 
   if (!fit) {
+    const parts = dimDecimals
+      ? formattedAmount(value).match(/^(.*)([.,]\d{2})(\D*)$/)
+      : null;
+
+    if (parts) {
+      const [, whole, decimals, suffix] = parts;
+      return (
+        <span className={cn("tabular-nums", className)}>
+          {whole}
+          <span className="text-[0.68em] opacity-60">{decimals}</span>
+          {suffix}
+        </span>
+      );
+    }
+
     return (
       <span className={cn("tabular-nums", className)}>
         {formattedAmount(value)}

@@ -5,10 +5,11 @@ import { format } from "date-fns";
 import {
   ArrowDownUp,
   Check,
+  ChevronDown,
+  Leaf,
   MoreHorizontal,
   Pencil,
   Plus,
-  Receipt,
   Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ import { useFormattedCurrency } from "@/lib/currency-utils";
 import type { Expense } from "@/lib/expense-service";
 import { PendingSyncBadge } from "@/components/pending-sync-icon";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
-import { getExpenseTypeStyle } from "@/lib/expense-type-styles";
+import { getExpenseTypeBadge } from "@/lib/expense-type-styles";
 import { formatExpenseType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -78,22 +79,26 @@ export function DailyDesktopLedger({
   const currentSortLabel = SORT_OPTIONS.find((option) => option.key === sortKey)?.label;
 
   return (
-    <section className="min-w-0 lg:border-l lg:pl-10">
+    <section className="min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight">Activity</h2>
-          <p className="text-sm text-muted-foreground">
-            {isLoading
-              ? "Loading…"
-              : `${expenses.length} transaction${expenses.length === 1 ? "" : "s"}`}
-          </p>
+        <div className="flex items-center gap-3">
+          <h2 className="daily-display text-3xl">Expenses</h2>
+          {!isLoading && (
+            <span className="min-w-7 rounded-[9px] bg-muted px-2 py-0.5 text-center text-sm font-bold text-muted-foreground">
+              <span aria-hidden="true">{expenses.length}</span>
+              <span className="sr-only">
+                {expenses.length} transaction{expenses.length === 1 ? "" : "s"}
+              </span>
+            </span>
+          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="outline" size="sm" className="gap-1.5">
+              <Button type="button" variant="ghost" size="sm" className="gap-1.5 text-muted-foreground">
                 <ArrowDownUp />
                 {currentSortLabel}
+                <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[180px]">
@@ -109,7 +114,11 @@ export function DailyDesktopLedger({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button type="button" size="sm" onClick={onAdd}>
+          <Button
+            type="button"
+            onClick={onAdd}
+            className="h-11 rounded-full px-5 font-bold"
+          >
             <Plus />
             Add expense
           </Button>
@@ -119,21 +128,21 @@ export function DailyDesktopLedger({
       {isLoading ? (
         <div className="mt-6 space-y-3">
           {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="h-14 animate-pulse rounded-lg bg-muted" />
+            <div key={index} className="h-20 animate-pulse rounded-lg bg-muted" />
           ))}
         </div>
       ) : expenses.length === 0 ? (
-        <div className="mt-16 flex flex-col items-center text-center">
-          <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-muted">
-            <Receipt className="size-5 text-muted-foreground" />
-          </div>
-          <p className="font-medium">Nothing recorded</p>
-          <p className="mt-1 max-w-xs text-sm text-muted-foreground">
+        <div className="mt-16 flex flex-col items-center text-center text-muted-foreground">
+          <Leaf className="size-8" aria-hidden />
+          <p className="daily-display mt-3 text-lg text-foreground">
+            Nothing recorded
+          </p>
+          <p className="mt-1 max-w-xs text-sm">
             Add an expense to start this day’s record.
           </p>
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-border/70">
+        <ul className="mt-3 divide-y border-b">
           {sortedExpenses.map((expense) => (
             <LedgerRow
               key={expense.id}
@@ -158,7 +167,6 @@ function LedgerRow({
   onDelete: (expense: Expense) => void;
 }) {
   const formatCurrency = useFormattedCurrency();
-  const typeStyle = getExpenseTypeStyle(expense.type);
   const { icon: Icon, bg, color } = getCategoryIcon(expense.category);
   const title =
     expense.description?.trim() || expense.subcategory || expense.category;
@@ -167,34 +175,36 @@ function LedgerRow({
     .join(" · ");
 
   return (
-    <li className="flex items-center gap-3 py-3.5">
-      <time className="w-[4.5rem] shrink-0 text-xs tabular-nums text-muted-foreground">
-        {format(expense.date, "h:mm a")}
-      </time>
+    <li className="flex items-center gap-4 py-4">
       <span className="relative shrink-0">
         <span
           className={cn(
-            "flex size-9 items-center justify-center rounded-lg",
+            "flex size-14 items-center justify-center rounded-full dark:brightness-90",
             bg,
           )}
         >
-          <Icon className={cn("size-4", color)} />
+          <Icon className={cn("size-6", color)} />
         </span>
         {expense.pending ? <PendingSyncBadge /> : null}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{title}</p>
-        <p className="truncate text-xs text-muted-foreground">{meta}</p>
+        <div className="flex items-center gap-2">
+          <p className="truncate text-[17px] font-bold tracking-tight">{title}</p>
+          <span
+            className={cn(
+              "shrink-0 rounded-md px-2 py-0.5 text-xs font-bold",
+              getExpenseTypeBadge(expense.type),
+            )}
+          >
+            {formatExpenseType(expense.type)}
+          </span>
+        </div>
+        <p className="mt-1 truncate text-sm text-muted-foreground">
+          <time>{format(expense.date, "h:mm a")}</time>
+          {meta && ` · ${meta}`}
+        </p>
       </div>
-      <span
-        className={cn(
-          "hidden shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium tracking-wide xl:inline-flex",
-          typeStyle.badge,
-        )}
-      >
-        {formatExpenseType(expense.type)}
-      </span>
-      <p className="w-24 shrink-0 text-right text-sm font-semibold tabular-nums">
+      <p className="daily-numeric shrink-0 text-lg">
         {formatCurrency(expense.amount)}
       </p>
       <DropdownMenu>

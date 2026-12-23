@@ -35,10 +35,10 @@ export function WeeklyFastDayMessage({
   return (
     <p
       className={cn(
-        "rounded-xl border px-3 py-2.5 text-center text-xs font-medium leading-snug sm:text-sm",
+        "rounded-[14px] px-3.5 py-3 text-center text-xs font-medium leading-snug sm:text-sm",
         goalMet
-          ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-400"
-          : "border-amber-500/25 bg-amber-500/10 text-amber-900 dark:text-amber-400",
+          ? "bg-accent text-accent-foreground"
+          : "bg-[#fff0d5] text-[#935008] dark:bg-[#33291a] dark:text-[#f3c678]",
         className,
       )}
     >

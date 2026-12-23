@@ -46,10 +46,11 @@ const AddExpenseDialog = dynamic(
     import("../dashboard/add-expense-dialog").then((m) => m.AddExpenseDialog),
   { ssr: false },
 );
-import { DailyHeroCard } from "./daily-hero-card";
+import { DailyHero } from "./daily-hero";
 import { ExpenseList } from "./expense-list";
 import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
-import { DailyViewDesktop } from "./desktop/daily-view-desktop";
+import { DailyDesktopLedger } from "./desktop/daily-desktop-ledger";
+import { DailySidePanel } from "./desktop/daily-side-panel";
 import { useRegisterMobileAddExpense } from "../mobile-add-expense";
 import {
   createPendingExpense,
@@ -311,23 +312,22 @@ export function DailyViewContent({
 
   return (
     <>
-      <div className="min-h-dvh bg-muted md:hidden">
-        <div className="mx-auto w-full max-w-lg px-4 pb-4 pt-4 sm:max-w-2xl sm:px-6 sm:py-8 sm:pb-6">
-          <DailyHeroCard
-            selectedDate={selectedDate}
-            totalSpent={totalSpent}
-            trendPercent={trendPercent}
-            isLoading={isLoading}
-            canGoNext={canGoNext}
-            onPrev={goToPrev}
-            onNext={goToNext}
-            onGoToToday={goToToday}
-          />
+      <DailyHero
+        selectedDate={selectedDate}
+        totalSpent={totalSpent}
+        trendPercent={trendPercent}
+        isLoading={isLoading}
+        canGoNext={canGoNext}
+        onPrev={goToPrev}
+        onNext={goToNext}
+        onGoToToday={goToToday}
+      />
 
+      <div className="daily-wrap pt-3 pb-4 md:grid md:items-start md:gap-12 md:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="md:hidden">
           <WeeklyFastDayMessage
             count={weeklyFastDayCount}
             isLoading={isLoading}
-            className="mt-4"
           />
 
           <ExpenseList
@@ -338,23 +338,24 @@ export function DailyViewContent({
             onDelete={(expense) => setDeletingExpense(expense)}
           />
         </div>
-      </div>
 
-      <DailyViewDesktop
-        selectedDate={selectedDate}
-        expenses={optimisticExpenses}
-        totalSpent={totalSpent}
-        trendPercent={trendPercent}
-        weeklyFastDayCount={weeklyFastDayCount}
-        isLoading={isLoading}
-        canGoNext={canGoNext}
-        onPrev={goToPrev}
-        onNext={goToNext}
-        onGoToToday={goToToday}
-        onAdd={() => setIsAddOpen(true)}
-        onEdit={(expense) => setEditingExpense(expense)}
-        onDelete={(expense) => setDeletingExpense(expense)}
-      />
+        <div className="hidden min-w-0 md:block">
+          <DailyDesktopLedger
+            expenses={optimisticExpenses}
+            isLoading={isLoading}
+            onAdd={() => setIsAddOpen(true)}
+            onEdit={(expense) => setEditingExpense(expense)}
+            onDelete={(expense) => setDeletingExpense(expense)}
+          />
+        </div>
+
+        <DailySidePanel
+          expenses={optimisticExpenses}
+          totalSpent={totalSpent}
+          weeklyFastDayCount={weeklyFastDayCount}
+          isLoading={isLoading}
+        />
+      </div>
 
       {hasOpenedDialog && (
         <>

@@ -9,10 +9,7 @@ import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
 import { cn } from "@/lib/utils";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { useFormattedCurrency } from "@/lib/currency-utils";
-import {
-  getExpenseTypeStyle,
-  recordCardDarkElevation,
-} from "@/lib/expense-type-styles";
+import { getExpenseTypeBadge } from "@/lib/expense-type-styles";
 import { formatExpenseType } from "@/lib/types";
 
 const ACTIONS_WIDTH = 148;
@@ -147,7 +144,6 @@ export function ExpenseListItem({
   };
 
   const { icon: Icon, bg, color } = getCategoryIcon(expense.category);
-  const typeStyle = getExpenseTypeStyle(expense.type);
 
   const title =
     expense.description?.trim() ||
@@ -165,12 +161,12 @@ export function ExpenseListItem({
 
   return (
     <div
-      className="relative overflow-hidden rounded-xl animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
+      className="relative overflow-hidden border-b animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
       style={{ animationDelay: `${index * 40}ms`, animationDuration: "300ms" }}
     >
       <div
         ref={actionsRef}
-        className="absolute inset-y-0 right-0 flex origin-right gap-2 pl-2 opacity-0 sm:hidden"
+        className="absolute inset-y-0 right-0 flex origin-right items-center gap-1.5 pl-3 opacity-0 sm:hidden"
         style={{ width: ACTIONS_WIDTH }}
         aria-hidden={!isOpen}
       >
@@ -178,7 +174,7 @@ export function ExpenseListItem({
           type="button"
           tabIndex={isOpen ? 0 : -1}
           onClick={() => handleAction(onEdit)}
-          className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-primary/25 bg-primary/15 text-[12px] font-medium text-primary transition-colors active:bg-primary/25"
+          className="flex h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-[14px] bg-accent text-[12px] font-bold text-accent-foreground"
         >
           <Pencil className="h-4 w-4" />
           Edit
@@ -187,7 +183,7 @@ export function ExpenseListItem({
           type="button"
           tabIndex={isOpen ? 0 : -1}
           onClick={() => handleAction(onDelete)}
-          className="flex flex-1 flex-col items-center justify-center gap-1 rounded-xl border border-destructive/25 bg-destructive/15 text-[12px] font-medium text-destructive transition-colors active:bg-destructive/25"
+          className="flex h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-[14px] bg-destructive/10 text-[12px] font-bold text-destructive"
         >
           <Trash2 className="h-4 w-4" />
           Delete
@@ -199,48 +195,31 @@ export function ExpenseListItem({
         onPointerMove={handlePointerMove}
         onPointerUp={finishSwipe}
         onPointerCancel={finishSwipe}
-        className="relative will-change-transform"
+        className="relative bg-background will-change-transform"
         style={{ touchAction: disabled ? "auto" : "pan-y" }}
       >
-    <article
-      className={cn(
-        "group relative flex items-center gap-3.5 overflow-hidden rounded-xl border border-border/60 border-l-[3px] px-4 py-3.5",
-        "shadow-sm transition-[border-color,box-shadow] duration-150 sm:gap-4 sm:p-4",
-        recordCardDarkElevation,
-        typeStyle.card,
-        typeStyle.accent,
-        typeStyle.hover
-      )}
-    >
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute inset-0 opacity-80 transition-opacity duration-150 group-hover:opacity-100",
-          typeStyle.tint
-        )}
-      />
-
+    <article className="flex items-center gap-3 py-4">
       <div className="relative shrink-0">
         <div
           className={cn(
-            "relative flex h-10 w-10 items-center justify-center rounded-lg sm:h-11 sm:w-11",
+            "flex size-12 items-center justify-center rounded-full dark:brightness-90",
             bg
           )}
         >
-          <Icon className={cn("h-[17px] w-[17px] sm:h-[18px] sm:w-[18px]", color)} />
+          <Icon className={cn("size-5", color)} />
         </div>
         {expense.pending ? <PendingSyncBadge /> : null}
       </div>
 
       <div className="relative min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-[15px] font-medium leading-tight text-foreground sm:text-base">
+        <div className="flex items-center gap-1.5">
+          <p className="truncate text-base leading-tight font-bold tracking-tight text-foreground">
             {title}
           </p>
           <span
             className={cn(
-              "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium tracking-wide",
-              typeStyle.badge
+              "shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold",
+              getExpenseTypeBadge(expense.type)
             )}
           >
             {formatExpenseType(expense.type)}
@@ -251,7 +230,7 @@ export function ExpenseListItem({
         </p>
       </div>
 
-      <p className="relative shrink-0 text-[15px] font-semibold tabular-nums text-foreground sm:text-base">
+      <p className="daily-numeric relative shrink-0 text-base text-foreground">
         {formatCurrency(expense.amount)}
       </p>
     </article>
