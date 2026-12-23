@@ -49,6 +49,7 @@ export function DailyHero({
   return (
     <section className="daily-on-sky relative isolate -mt-[4.5rem] flex min-h-[clamp(270px,37svh,460px)] flex-col pt-[4.5rem]">
       <DailyLandscape />
+      <div className="daily-shade" aria-hidden />
       <div className="daily-wrap my-auto pb-7 md:pb-8">
         <div className="flex items-center gap-2.5">
           <p className="mr-auto flex items-center gap-2 font-bold md:mr-2 md:text-[17px]">
@@ -109,9 +110,9 @@ function Comparison({
   const Icon = percent > 0 ? TrendingUp : TrendingDown;
   return (
     <>
-      <Icon className="size-[18px] shrink-0 text-primary" aria-hidden />
+      <Icon className="daily-delta size-[18px] shrink-0" aria-hidden />
       <span>
-        <b className="text-primary">
+        <b className="daily-delta">
           {Math.abs(percent)}% {percent > 0 ? "more" : "less"}
         </b>{" "}
         than {reference}
@@ -137,7 +138,7 @@ function StepButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/50 transition active:scale-95 disabled:opacity-40 dark:bg-white/15"
+      className="flex size-8 shrink-0 items-center justify-center rounded-full daily-step transition active:scale-95 disabled:opacity-40"
     >
       {children}
     </button>

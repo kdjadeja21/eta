@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useTheme } from "next-themes";
+import { useSkyTheme } from "@/components/sky-theme";
+import { HORIZON_PHASE } from "@/lib/sky-phase";
+import { createToneController, smooth } from "./daily-tone";
 import styles from "./daily-landscape.module.css";
 
 const DURATION_MS = 2600;
+// The surface fade starts half its length before the sun reaches the ridge.
+const TONE_LEAD = 460 / DURATION_MS;
 
 const ABOVE_PEAKS =
   "M0 0H2172V460L1840 375 1754 374 1715 347 1682 345 1652 338 1634 347 1626 333 1611 330 1596 322 1585 333 1567 339 1556 335 1543 341 1534 340 1519 349 1502 347 1491 344 1485 354 1473 354 1464 346 1458 345 1447 336 1438 334 1427 324 1420 326 1409 334 1403 333 1391 342 1382 345 1374 353 1363 353 1354 350 1341 359 1294 350 1180 387 900 450 0 595Z";
@@ -26,11 +30,6 @@ const MOON_GLINTS = Array.from({ length: 23 }, (_, i) => ({
   rx: (4 + 9 * Math.cos(i * 1.8) ** 2).toFixed(2),
   opacity: (0.86 - i * 0.028).toFixed(3),
 }));
-
-function smooth(t: number, from: number, to: number) {
-  const u = Math.min(1, Math.max(0, (t - from) / (to - from)));
-  return u * u * (3 - 2 * u);
-}
 
 function blend(from: number[], to: number[], t: number) {
   return from.map((value, i) => Math.round(value + (to[i] - value) * t));
@@ -80,26 +79,21 @@ function paint(scene: HTMLDivElement, t: number) {
   scene.dataset.painted = "";
   const shell = scene.closest<HTMLElement>(".daily-theme");
   shell?.style.setProperty(
-    "--daily-ink-mix",
-    `${(100 * smooth(t, 0.4, 0.56)).toFixed(1)}%`,
-  );
-  // A shadow keeps the text readable while the sky and ink cross over.
-  shell?.style.setProperty(
     "--daily-shade",
-    (smooth(t, 0.36, 0.46) * (1 - smooth(t, 0.6, 0.72))).toFixed(3),
+    (smooth(t, 0.465, 0.51) * (1 - smooth(t, 0.6, 0.72))).toFixed(3),
+  );
+  shell?.style.setProperty(
+    "--daily-horizon",
+    `${(100 * smooth(t, 0.36, 0.46) * (1 - smooth(t, 0.62, 0.76))).toFixed(1)}%`,
   );
 }
 
 export function DailyLandscape() {
-  const { resolvedTheme } = useTheme();
+  const { skyTarget } = useSkyTheme();
+  const toneRef = useRef<ReturnType<typeof createToneController> | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const phaseRef = useRef<number | null>(null);
   const [preloaded, setPreloaded] = useState(false);
-  // The server cannot know the theme, so the first client render must match it.
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => setMounted(true), []);
-
   useEffect(() => {
     const preload = () => setPreloaded(true);
     if (typeof window.requestIdleCallback === "function") {
@@ -127,42 +121,57 @@ export function DailyLandscape() {
     });
     observer.observe(light);
 
-    const shell = scene.closest<HTMLElement>(".daily-theme");
     return () => {
       observer.disconnect();
-      shell?.style.removeProperty("--daily-ink-mix");
-      shell?.style.removeProperty("--daily-shade");
+      toneRef.current?.dispose();
+      toneRef.current = null;
     };
   }, []);
 
   useEffect(() => {
     const scene = sceneRef.current;
-    if (!scene || !resolvedTheme) return;
+    const shell = scene?.closest<HTMLElement>(".daily-theme");
+    if (!scene || !shell || skyTarget === null) return;
 
-    const destination = resolvedTheme === "dark" ? 1 : 0;
+    const tone = (toneRef.current ??= createToneController(shell));
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     let lastTime = performance.now();
 
-    const draw = (phase: number) => {
+    // Both paintings are needed as soon as the sky is between or leaving them.
+    const from = phaseRef.current;
+    if (
+      (skyTarget > 0 && skyTarget < 1) ||
+      (from !== null && from !== skyTarget)
+    ) {
+      setPreloaded(true);
+    }
+
+    const draw = (phase: number, immediate = false) => {
       phaseRef.current = phase;
       paint(scene, phase);
+      tone.set(
+        skyTarget >= HORIZON_PHASE
+          ? phase >= HORIZON_PHASE - TONE_LEAD
+          : phase > HORIZON_PHASE + TONE_LEAD,
+        immediate,
+      );
     };
 
-    if (phaseRef.current === null || reduceMotion.matches || document.hidden) {
-      draw(destination);
+    if (from === null || reduceMotion.matches || document.hidden) {
+      draw(skyTarget, true);
       return;
     }
 
     const tick = (now: number) => {
       const step = Math.max(0, Math.min(90, now - lastTime)) / DURATION_MS;
       lastTime = now;
-      const phase = phaseRef.current ?? destination;
-      if (Math.abs(destination - phase) <= step) {
-        draw(destination);
+      const phase = phaseRef.current ?? skyTarget;
+      if (Math.abs(skyTarget - phase) <= step) {
+        draw(skyTarget);
         return;
       }
-      draw(phase + Math.sign(destination - phase) * step);
+      draw(phase + Math.sign(skyTarget - phase) * step);
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -171,7 +180,8 @@ export function DailyLandscape() {
     const settle = () => {
       if (!document.hidden) return;
       cancelAnimationFrame(frame);
-      draw(destination);
+      draw(skyTarget, true);
+      tone.settle();
     };
     document.addEventListener("visibilitychange", settle);
 
@@ -179,9 +189,9 @@ export function DailyLandscape() {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", settle);
     };
-  }, [resolvedTheme]);
+  }, [skyTarget]);
 
-  const showMoonCover = preloaded || (mounted && resolvedTheme === "dark");
+  const showMoonCover = preloaded || skyTarget === 1;
 
   return (
     <div

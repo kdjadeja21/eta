@@ -202,7 +202,7 @@ export function ExpenseListItem({
       <div className="relative shrink-0">
         <div
           className={cn(
-            "flex size-12 items-center justify-center rounded-full dark:brightness-90",
+            "flex size-12 items-center justify-center rounded-full daily-art",
             bg
           )}
         >

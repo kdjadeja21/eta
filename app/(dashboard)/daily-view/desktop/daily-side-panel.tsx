@@ -115,7 +115,7 @@ function BreakdownIcon({ kind, label }: { kind: "category" | "payment"; label: s
     case "category": {
       const { icon: Icon, bg, color } = getCategoryIcon(label);
       return (
-        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full dark:brightness-90", bg)}>
+        <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full daily-art", bg)}>
           <Icon className={cn("size-3.5", color)} />
         </span>
       );

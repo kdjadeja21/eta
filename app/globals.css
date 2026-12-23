@@ -159,42 +159,70 @@
 /* Daily view theme. Scoped to the dashboard shell so other routes keep the base tokens. */
 .daily-theme {
   --daily-gutter: 5.25vw;
+  --daily-surface-mix: 0%;
   --daily-ink-mix: 0%;
+  --daily-tone: 0;
 
-  --background: #ffffff;
-  --foreground: #172a26;
-  --card: #ffffff;
-  --card-foreground: #172a26;
-  --primary: #105943;
-  --primary-foreground: #ffffff;
-  --accent: #e4f3eb;
-  --accent-foreground: #14664e;
-  --muted: #f3f6f4;
-  --muted-foreground: #64716d;
-  --border: #e4e9e6;
-  --input: #e4e9e6;
+  --background: color-mix(in srgb, #ffffff, #0d1923 var(--daily-surface-mix));
+  --foreground: color-mix(in srgb, #172a26, #edf5f4 var(--daily-ink-mix));
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --primary: color-mix(in srgb, #105943, #9ae5c9 var(--daily-ink-mix));
+  --primary-foreground: color-mix(in srgb, #ffffff, #0b342d var(--daily-ink-mix));
+  --accent: color-mix(in srgb, #e4f3eb, #1b3937 var(--daily-surface-mix));
+  --accent-foreground: color-mix(in srgb, #14664e, #91dfc1 var(--daily-ink-mix));
+  --muted: color-mix(in srgb, #f3f6f4, #192937 var(--daily-surface-mix));
+  --muted-foreground: color-mix(in srgb, #64716d, #a2b5c0 var(--daily-ink-mix));
+  --border: color-mix(in srgb, #e4e9e6, #283845 var(--daily-surface-mix));
+  --input: var(--border);
   --ring: #2c9d82;
-  --destructive: #b44038;
+  --destructive: color-mix(in srgb, #b44038, #ff948c var(--daily-ink-mix));
 
   font-family: var(--font-daily-sans), Arial, sans-serif;
 }
 
+/* Resting values before the sky script takes over with inline ones. */
 .dark .daily-theme {
+  --daily-surface-mix: 100%;
   --daily-ink-mix: 100%;
+  --daily-tone: 1;
+}
 
-  --background: #0d1923;
-  --foreground: #edf5f4;
-  --card: #0d1923;
-  --card-foreground: #edf5f4;
-  --primary: #9ae5c9;
-  --primary-foreground: #0b342d;
-  --accent: #1b3937;
-  --accent-foreground: #91dfc1;
-  --muted: #192937;
-  --muted-foreground: #a2b5c0;
-  --border: #283845;
-  --input: #283845;
-  --destructive: #ff948c;
+.daily-art {
+  filter: brightness(calc(1 - 0.16 * var(--daily-tone)));
+}
+
+.daily-caution {
+  background: color-mix(in srgb, #fff0d5, #33291a var(--daily-surface-mix));
+  color: color-mix(in srgb, #935008, #f3c678 var(--daily-ink-mix));
+}
+
+.daily-step {
+  background: color-mix(in srgb, #ffffff85, #ffffff21 var(--daily-surface-mix));
+}
+
+.daily-delta {
+  color: color-mix(
+    in srgb,
+    var(--primary),
+    color-mix(in srgb, #102d2c, #f2f6fb var(--daily-ink-mix)) var(--daily-horizon, 0%)
+  );
+}
+
+/* Darkens the sky behind light text while the sun is near the ridge. */
+.daily-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: calc(var(--daily-shade, 0) * var(--daily-tone));
+  background: linear-gradient(90deg, #0e183988, transparent 55%);
+}
+
+@media (max-width: 740px) {
+  .daily-shade {
+    background: radial-gradient(ellipse 84% 42% at 8% 60%, #0a153ca6, transparent);
+  }
 }
 
 @media (min-width: 741px) {
@@ -213,7 +241,7 @@
 
 .daily-on-sky,
 .daily-theme > header {
-  text-shadow: 0 1px 6px rgb(5 16 39 / calc(var(--daily-shade, 0) * 0.85));
+  text-shadow: 0 1px 5px rgb(5 16 39 / calc(var(--daily-shade, 0) * var(--daily-tone) * 0.6));
 }
 
 .daily-theme > header {

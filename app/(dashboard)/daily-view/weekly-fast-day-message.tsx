@@ -38,7 +38,7 @@ export function WeeklyFastDayMessage({
         "rounded-[14px] px-3.5 py-3 text-center text-xs font-medium leading-snug sm:text-sm",
         goalMet
           ? "bg-accent text-accent-foreground"
-          : "bg-[#fff0d5] text-[#935008] dark:bg-[#33291a] dark:text-[#f3c678]",
+          : "daily-caution",
         className,
       )}
     >

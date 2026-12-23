@@ -179,7 +179,7 @@ function LedgerRow({
       <span className="relative shrink-0">
         <span
           className={cn(
-            "flex size-14 items-center justify-center rounded-full dark:brightness-90",
+            "flex size-14 items-center justify-center rounded-full daily-art",
             bg,
           )}
         >
