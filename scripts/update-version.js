@@ -1,14 +1,18 @@
 #!/usr/bin/env node
 /**
- * Writes lib/version.json with the current package version and UTC timestamp.
- * Run automatically as a "prebuild" npm script so every production build
- * captures the exact deploy time.
+ * Writes lib/version.json with the committed release version and a UTC build timestamp.
+ * The npm prebuild hook runs this for every Next.js build.
  */
 
 const fs = require("fs");
 const path = require("path");
+const { numericVersion } = require("./release-version");
 
 const pkg = require("../package.json");
+
+if (!numericVersion.test(pkg.version)) {
+  throw new Error("The release version must be numeric MAJOR.MINOR.PATCH.");
+}
 
 const versionData = {
   version: pkg.version,
