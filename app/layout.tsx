@@ -1,11 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import {
-  DM_Sans,
-  Fraunces,
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
-  Manrope,
-} from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -15,35 +9,42 @@ import { VisualViewportOffset } from "@/components/visual-viewport-offset";
 import { VISUAL_VIEWPORT_INLINE_SCRIPT } from "@/lib/visual-viewport";
 import { CLERK_APPEARANCE } from "@/lib/clerk-appearance";
 
-const plexSans = IBM_Plex_Sans({
+// Fonts are committed (latin + latin-ext) because next/font/google downloads them
+// during the build, which fails under Turbopack when Google returns URLs
+// containing "&" (vercel/next.js#99114).
+const plexSans = localFont({
   variable: "--font-ibm-plex-sans",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700"],
+  src: "./fonts/ibm-plex-sans.woff2",
+  weight: "400 700",
 });
 
-const plexMono = IBM_Plex_Mono({
+const plexMono = localFont({
   variable: "--font-ibm-plex-mono",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500"],
+  src: [
+    { path: "./fonts/ibm-plex-mono-400.woff2", weight: "400" },
+    { path: "./fonts/ibm-plex-mono-500.woff2", weight: "500" },
+  ],
 });
 
 // Fonts of the sky theme, loaded only by pages that use them.
-const dmSans = DM_Sans({
+const dmSans = localFont({
   variable: "--font-daily-sans",
-  subsets: ["latin", "latin-ext"],
+  src: "./fonts/dm-sans.woff2",
+  weight: "100 1000",
   preload: false,
 });
 
-const fraunces = Fraunces({
+const fraunces = localFont({
   variable: "--font-daily-display",
-  subsets: ["latin", "latin-ext"],
+  src: "./fonts/fraunces-700.woff2",
   weight: "700",
+  adjustFontFallback: "Times New Roman",
   preload: false,
 });
 
-const manrope = Manrope({
+const manrope = localFont({
   variable: "--font-daily-numeric",
-  subsets: ["latin", "latin-ext"],
+  src: "./fonts/manrope-700.woff2",
   weight: "700",
   preload: false,
 });
