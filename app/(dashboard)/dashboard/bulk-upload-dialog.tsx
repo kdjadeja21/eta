@@ -116,62 +116,113 @@ function validateRecord(
   return { data: record, errors, rowIndex };
 }
 
-async function parseExcelFile(file: File): Promise<ParsedRecord[]> {
-  const data = await file.arrayBuffer();
+const HEADER_ALIASES: Record<string, string> = {
+  "paid by": "paidBy",
+  paidby: "paidBy",
+  "paid with": "paidBy",
+  "payment method": "paidBy",
+  "sub category": "subcategory",
+};
+
+function parseCsv(text: string): (string | null)[][] {
+  const rows: (string | null)[][] = [];
+  let row: (string | null)[] = [];
+  let cell = "";
+  let quoted = false;
+
+  const endCell = () => {
+    row.push(cell.trim() || null);
+    cell = "";
+  };
+  const endRow = () => {
+    endCell();
+    rows.push(row);
+    row = [];
+  };
+
+  const source = text.replace(/^\ufeff/, "");
+  for (let i = 0; i < source.length; i++) {
+    const char = source[i];
+    if (char === '"') {
+      if (quoted && source[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else {
+        quoted = !quoted;
+      }
+    } else if (!quoted && char === ",") {
+      endCell();
+    } else if (!quoted && (char === "\n" || char === "\r")) {
+      if (char === "\r" && source[i + 1] === "\n") i++;
+      endRow();
+    } else {
+      cell += char;
+    }
+  }
+  if (quoted) throw new Error("Unclosed quotation mark in the CSV file.");
+  if (cell || row.length) endRow();
+
+  return rows;
+}
+
+/** Returns the sheet as rows of cells, with the header row first. */
+async function readRows(file: File): Promise<unknown[][]> {
+  if (file.name.toLowerCase().endsWith(".csv")) {
+    return parseCsv(await file.text());
+  }
+
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(data);
+  await workbook.xlsx.load(await file.arrayBuffer());
   const sheet = workbook.worksheets[0];
 
   if (!sheet) {
     throw new Error("No worksheet found in the uploaded file.");
   }
 
-  const headersRow = sheet.getRow(1);
-  const headers = headersRow.values as (string | undefined)[];
+  // ExcelJS numbers rows and columns from 1, so index 0 is always empty.
+  return Array.from(sheet.getSheetValues().slice(1), (row) =>
+    Array.isArray(row) ? row.slice(1) : [],
+  );
+}
+
+async function parseFile(file: File): Promise<ParsedRecord[]> {
+  const [headers, ...rows] = await readRows(file);
 
   if (!headers || headers.length === 0) {
-    throw new Error("No headers found in the worksheet.");
+    throw new Error("No headers found in the file.");
   }
 
-  const normalizedHeaders = headers.map((header) =>
-    typeof header === "string" ? header.toLowerCase().trim() : header
-  );
+  const keys = Array.from(headers, (header) => {
+    if (typeof header !== "string") return null;
+    const name = header.toLowerCase().trim();
+    return HEADER_ALIASES[name] ?? name;
+  });
 
-  return sheet
-    .getSheetValues()
-    .slice(2)
+  return rows
     .map((row, index) => {
-      if (!row || !Array.isArray(row)) return null;
+      const record: Record<string, any> = {};
+      keys.forEach((key, column) => {
+        if (!key) return;
+        const value = row[column] ?? null;
 
-      const normalizedRecord: Record<string, any> = {};
-      normalizedHeaders.forEach((header, headerIndex) => {
-        if (header && typeof header === "string") {
-          const value = row[headerIndex] ?? null;
-
-          if (header === "tags" && typeof value === "string") {
-            normalizedRecord[header] = value.split(",").map((tag) => tag.trim());
-          } else if (header === "paid by" || header === "paidby") {
-            normalizedRecord.paidBy = value;
-          } else if (header === "type" && typeof value === "string") {
-            normalizedRecord[header] = value.toLowerCase().trim();
-          } else if (header === "amount") {
-            normalizedRecord[header] =
-              typeof value === "number" ? value : parseFloat(String(value ?? ""));
-          } else {
-            normalizedRecord[header] = header.includes("date")
-              ? tryParseDate(value)
-              : value;
-          }
+        if (key === "tags" && typeof value === "string") {
+          record[key] = value.split(",").map((tag) => tag.trim());
+        } else if (key === "type" && typeof value === "string") {
+          record[key] = value.toLowerCase().trim().replace(/\s+/g, "_");
+        } else if (key === "amount") {
+          record[key] =
+            typeof value === "number" ? value : parseFloat(String(value ?? ""));
+        } else {
+          record[key] = key.includes("date") ? tryParseDate(value) : value;
         }
       });
 
-      const hasContent = Object.values(normalizedRecord).some(
-        (value) => value !== null && value !== undefined && value !== ""
+      const hasContent = Object.values(record).some(
+        (value) =>
+          value !== null && value !== "" && !Number.isNaN(value),
       );
 
-      if (!hasContent) return null;
-
-      return validateRecord(normalizedRecord, index + 2);
+      return hasContent ? validateRecord(record, index + 2) : null;
     })
     .filter((record): record is ParsedRecord => record !== null);
 }
@@ -225,7 +276,7 @@ export function BulkUploadDialog({
     setIsParsing(true);
 
     try {
-      const records = await parseExcelFile(selectedFile);
+      const records = await parseFile(selectedFile);
       setParsedRecords(records);
       setStep("preview");
     } catch (error) {
@@ -339,7 +390,7 @@ export function BulkUploadDialog({
                 {isParsing ? "Parsing file..." : "Click or drag file to upload"}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                Supports .xlsx and .xls files
+                Supports .xlsx, .xls and .csv files
               </p>
               {file && !isParsing && (
                 <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
@@ -352,7 +403,7 @@ export function BulkUploadDialog({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".xlsx,.xls"
+              accept=".xlsx,.xls,.csv"
               onChange={handleFileChange}
               className="hidden"
             />
