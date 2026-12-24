@@ -394,6 +394,63 @@ body:has(.daily-shell) [data-sonner-toaster] {
   font-family: inherit;
 }
 
+.day-preview-slider {
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  touch-action: none;
+}
+
+.day-preview-slider:focus-visible {
+  outline: none;
+}
+
+.day-preview-slider::-webkit-slider-runnable-track {
+  height: 0.875rem;
+  border-radius: 9999px;
+  background: var(--day-track);
+}
+
+.day-preview-slider::-moz-range-track {
+  height: 0.875rem;
+  border-radius: 9999px;
+  background: var(--day-track);
+}
+
+.day-preview-slider::-webkit-slider-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.4375rem;
+  appearance: none;
+  border: 4px solid var(--primary);
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.day-preview-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 4px solid var(--primary);
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+
+.day-preview-slider:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.day-preview-slider:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
 .daily-wrap {
   width: min(calc(100% - var(--daily-gutter) * 2), 1140px);
   margin-inline: auto;
