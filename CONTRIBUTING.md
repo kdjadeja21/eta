@@ -45,3 +45,23 @@ If the update fails (local changes in the way, diverged history), stop and sort 
 - For UI changes, include screenshots of mobile and desktop in light and dark.
 - Merge with a merge commit.
 - Keep branches short-lived and delete them after merge.
+
+## Release version
+
+The version shown at `/version` and `/api/version` is committed in the PR.
+Before preparing the bump, run `git fetch origin main`.
+
+- For a patch, run `npm run version:prepare`.
+- For a minor release, add the `minor` PR label and run `npm run version:prepare -- minor`.
+- For a deliberate major release, add the `major` PR label and run `npm run version:prepare -- major`.
+
+Commit `package.json`, `package-lock.json`, and `lib/version.json` together.
+If another PR merges first, bring the branch up to date using GitHub's update
+branch flow, then fetch `main` and prepare the bump again. If the version files
+conflict, resolve them using the version on `main` and then rerun the command.
+The **Check release version** check validates the bump. To enforce it on every
+merge, require this check and require branches to be up to date on `main`.
+
+Builds refresh the timestamp without incrementing the version. Run the
+prepare command before building, and avoid committing a build-only timestamp
+change.
