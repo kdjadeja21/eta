@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { ModeToggle } from "@/components/mode-toggle";
 import { DayPreview } from "@/components/sky/day-preview";
 import versionData from "@/lib/version.json";
@@ -17,8 +18,7 @@ export default function VersionPage() {
     <VersionScreen>
       <header className="z-10 flex shrink-0 items-center justify-between">
         <Link href="/daily-view" className="flex items-center gap-2 font-semibold">
-          <span className="text-xl">💰</span>
-          <span>Expense Tracker</span>
+          <BrandLogo />
         </Link>
         <div className="flex items-center gap-2">
           <RefreshButton />

@@ -299,10 +299,9 @@ body:has(.daily-shell) {
 
 .daily-shell > header > a {
   white-space: nowrap;
-  font-family: var(--font-daily-display), Georgia, serif;
   font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
 }
 
 @media (min-width: 1051px) {

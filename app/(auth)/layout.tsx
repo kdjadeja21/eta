@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { ModeToggle } from "@/components/mode-toggle";
 import { DayPreview } from "@/components/sky/day-preview";
 import { SkyLandscape } from "@/components/sky/landscape";
@@ -9,8 +10,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     <div className="daily-shell flex min-h-dvh flex-col">
       <header className="z-10 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 font-semibold">
-          <span className="text-xl">💰</span>
-          <span>Expense Tracker</span>
+          <BrandLogo />
         </Link>
         <ModeToggle />
       </header>

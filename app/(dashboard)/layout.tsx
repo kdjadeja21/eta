@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
 import { CurrencyProvider } from "@/components/currency-context";
 import { CurrencyDropdown } from "@/components/currency-dropdown";
+import { BrandLogo } from "@/components/brand-logo";
 import { DashboardNav, MobileBottomNav } from "./dashboard-nav";
 import { DashboardFooter } from "./dashboard-footer";
 import { MobileAddExpenseProvider } from "./mobile-add-expense";
@@ -31,8 +32,7 @@ export default async function DashboardLayout({
               href="/daily-view"
               className="flex items-center gap-2 font-semibold"
             >
-              <span className="text-xl">💰</span>
-              <span>Expense Tracker</span>
+              <BrandLogo />
             </Link>
             <DashboardNav />
             <div className="ml-auto flex items-center gap-4">
