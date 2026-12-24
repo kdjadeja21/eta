@@ -156,7 +156,7 @@
 .stagger-5 { animation-delay: 300ms; }
 .stagger-6 { animation-delay: 360ms; }
 
-/* Daily view theme. Scoped to the dashboard shell so other routes keep the base tokens. */
+/* Sky theme for Daily View and Dashboard. Scoped to the dashboard shell so other routes keep the base tokens. */
 .daily-theme {
   --daily-gutter: 5.25vw;
   --daily-surface-mix: 0%;
@@ -177,6 +177,8 @@
   --input: var(--border);
   --ring: #2c9d82;
   --destructive: color-mix(in srgb, #b44038, #ff948c var(--daily-ink-mix));
+  --chart-teal: color-mix(in srgb, #21846b, #80dcbe var(--daily-ink-mix));
+  --chart-amber: color-mix(in srgb, #e79a4f, #f5bb76 var(--daily-ink-mix));
 
   font-family: var(--font-daily-sans), Arial, sans-serif;
 }

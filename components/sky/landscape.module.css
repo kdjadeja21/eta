@@ -133,3 +133,19 @@
     background-repeat: no-repeat;
   }
 }
+
+@media (max-width: 740px) {
+  .overview .panorama {
+    mask-image: linear-gradient(transparent, #000 34%);
+  }
+}
+
+@media (max-width: 530px) {
+  .overview .panorama {
+    left: 72%;
+    width: max(100%, 171cqh);
+    height: 57%;
+    transform: translateX(-72%);
+    mask-image: linear-gradient(transparent, #000 35%);
+  }
+}

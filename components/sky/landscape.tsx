@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useSkyTheme } from "@/components/sky-theme";
 import { HORIZON_PHASE } from "@/lib/sky-phase";
-import { createToneController, smooth } from "./daily-tone";
-import styles from "./daily-landscape.module.css";
+import { cn } from "@/lib/utils";
+import { createToneController, smooth } from "./tone";
+import styles from "./landscape.module.css";
 
 const DURATION_MS = 2600;
 // The surface fade starts half its length before the sun reaches the ridge.
@@ -88,7 +89,12 @@ function paint(scene: HTMLDivElement, t: number) {
   );
 }
 
-export function DailyLandscape() {
+/** `overview` lowers the painting so the dashboard's insight line stays clear. */
+export function SkyLandscape({
+  variant = "daily",
+}: {
+  variant?: "daily" | "overview";
+}) {
   const { skyTarget } = useSkyTheme();
   const toneRef = useRef<ReturnType<typeof createToneController> | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -196,7 +202,7 @@ export function DailyLandscape() {
   return (
     <div
       ref={sceneRef}
-      className={styles.scene}
+      className={cn(styles.scene, variant === "overview" && styles.overview)}
       data-preloaded={preloaded ? "" : undefined}
       aria-hidden
     >

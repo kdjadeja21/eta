@@ -1,12 +1,10 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Eye,
-  EyeOff,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
@@ -14,8 +12,9 @@ import { format, isThisYear, isToday, isYesterday } from "date-fns";
 import { useAmountPrivacy } from "@/components/amount-privacy";
 import CountUp from "@/components/count-up";
 import { useFormattedCurrency } from "@/lib/currency-utils";
-import { DailyInsights, type InsightSlide } from "./daily-insights";
-import { DailyLandscape } from "./daily-landscape";
+import { PrivacyToggle, StepButton } from "@/components/sky/hero-controls";
+import { SkyInsights, type InsightSlide } from "@/components/sky/insights";
+import { SkyLandscape } from "@/components/sky/landscape";
 import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
 
 interface DailyHeroProps {
@@ -49,7 +48,7 @@ export function DailyHero({
   onGoToToday,
 }: DailyHeroProps) {
   const formatCurrency = useFormattedCurrency();
-  const { isHidden, toggle } = useAmountPrivacy();
+  const { isHidden } = useAmountPrivacy();
   const viewingToday = isToday(selectedDate);
   const digits = formatCurrency(totalSpent).replace(/[.,]\d{2}(?=\D*$)/, "")
     .length;
@@ -75,7 +74,7 @@ export function DailyHero({
 
   return (
     <section className="daily-on-sky relative isolate -mt-[4.5rem] flex min-h-[clamp(270px,37svh,460px)] flex-col pt-[4.5rem]">
-      <DailyLandscape />
+      <SkyLandscape />
       <div className="daily-shade" aria-hidden />
       <div className="daily-wrap my-auto pb-7 md:pb-8">
         <div className="flex items-center gap-2.5">
@@ -114,26 +113,14 @@ export function DailyHero({
               </span>
             </h1>
           )}
-          <button
-            type="button"
-            aria-label={isHidden ? "Show amounts" : "Hide amounts"}
-            title={isHidden ? "Show amounts" : "Hide amounts"}
-            onClick={toggle}
-            className="mt-1 flex size-10 shrink-0 items-center justify-center rounded-full opacity-70 transition hover:opacity-100 active:scale-95 md:mt-2.5"
-          >
-            {isHidden ? (
-              <EyeOff className="size-[21px]" aria-hidden />
-            ) : (
-              <Eye className="size-[21px]" aria-hidden />
-            )}
-          </button>
+          <PrivacyToggle />
         </div>
 
         <div className="mt-1 min-h-6 md:mt-2">
           {isHidden ? (
             <p className="text-sm md:text-base">Total spent</p>
           ) : (
-            <DailyInsights slides={slides} />
+            <SkyInsights slides={slides} />
           )}
         </div>
       </div>
@@ -162,29 +149,5 @@ function Comparison({
         than {reference}
       </span>
     </>
-  );
-}
-
-function StepButton({
-  label,
-  onClick,
-  disabled,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      disabled={disabled}
-      className="flex size-8 shrink-0 items-center justify-center rounded-full daily-step transition active:scale-95 disabled:opacity-40"
-    >
-      {children}
-    </button>
   );
 }

@@ -6,7 +6,7 @@ export function smooth(t: number, from: number, to: number) {
 }
 
 /**
- * Cross-fades every daily view surface and its text between light and dark.
+ * Cross-fades every sky-themed surface and its text between light and dark.
  * The `.dark` class flips instantly, so these inline values override it.
  */
 export function createToneController(shell: HTMLElement) {

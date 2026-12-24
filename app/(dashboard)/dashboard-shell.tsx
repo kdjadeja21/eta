@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { isSkyRoute } from "./sky-routes";
 
 export function DashboardShell({
   fontClassName,
@@ -11,13 +12,13 @@ export function DashboardShell({
   fontClassName: string;
   children: ReactNode;
 }) {
-  const isDaily = usePathname() === "/daily-view";
+  const isSky = isSkyRoute(usePathname());
 
   return (
     <div
       className={cn(
         "flex min-h-dvh flex-col",
-        isDaily && ["daily-theme bg-background text-foreground", fontClassName],
+        isSky && ["daily-theme bg-background text-foreground", fontClassName],
       )}
     >
       {children}

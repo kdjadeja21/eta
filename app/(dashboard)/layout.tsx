@@ -12,7 +12,7 @@ import { DashboardFooter } from "./dashboard-footer";
 import { MobileAddExpenseProvider } from "./mobile-add-expense";
 import { DashboardShell } from "./dashboard-shell";
 
-// Daily view only, so other pages must not preload them.
+// Used by the sky-themed pages only, so other pages must not preload them.
 const dmSans = DM_Sans({
   variable: "--font-daily-sans",
   subsets: ["latin", "latin-ext"],
