@@ -55,11 +55,11 @@ export function DashboardHero({
   const digits = formatCurrency(total).replace(/[.,]\d{2}(?=\D*$)/, "").length;
 
   return (
-    <section className="daily-on-sky relative isolate -mt-[4.5rem] flex min-h-[clamp(285px,36svh,380px)] flex-col pt-[4.5rem]">
+    <section className="daily-on-sky daily-hero relative isolate flex min-h-[clamp(285px,36svh,380px)] flex-col max-[741px]:min-h-[clamp(285px,36svh,355px)]">
       <SkyLandscape variant="overview" />
       <div className="daily-shade" aria-hidden />
-      <div className="daily-wrap my-auto pb-7 md:pb-8">
-        <div className="flex items-center gap-2.5">
+      <div className="daily-wrap my-auto pb-7 md:pb-8 max-[741px]:my-0 max-[741px]:pb-0">
+        <div className="flex items-center gap-2.5 max-[741px]:h-[clamp(34px,4.65svh,44px)] [@media(max-width:740px)_and_(max-height:720px)]:h-[33px]">
           <button
             type="button"
             onClick={onPickDates}
@@ -92,13 +92,13 @@ export function DashboardHero({
           </StepButton>
         </div>
 
-        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5">
+        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5 max-[741px]:mt-0">
           {isLoading ? (
             <div className="h-11 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64" />
           ) : (
             <h1
               aria-label={`Total spent ${formatCurrency(total)}`}
-              className="daily-numeric text-[length:min(3rem,calc(79vw/var(--digits)))] leading-[1.15] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(5rem,8.7svh,6vw,calc(70vw/var(--digits)))]"
+              className="daily-numeric text-[length:min(3rem,calc(79vw/var(--digits)))] leading-[1.15] max-[741px]:leading-[1.1] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(5rem,8.7svh,6vw,calc(70vw/var(--digits)))]"
               style={{ "--digits": Math.max(digits, 3) } as CSSProperties}
             >
               <span aria-hidden="true">

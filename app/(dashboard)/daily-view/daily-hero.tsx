@@ -73,11 +73,11 @@ export function DailyHero({
   });
 
   return (
-    <section className="daily-on-sky relative isolate -mt-[4.5rem] flex min-h-[clamp(270px,37svh,460px)] flex-col pt-[4.5rem]">
+    <section className="daily-on-sky daily-hero relative isolate flex min-h-[clamp(270px,37svh,460px)] flex-col max-[741px]:min-h-[clamp(220px,35svh,390px)]">
       <SkyLandscape />
       <div className="daily-shade" aria-hidden />
-      <div className="daily-wrap my-auto pb-7 md:pb-8">
-        <div className="flex items-center gap-2.5">
+      <div className="daily-wrap my-auto pb-7 md:pb-8 max-[741px]:my-0 max-[741px]:pb-0">
+        <div className="flex items-center gap-2.5 max-[741px]:h-[clamp(34px,4.65svh,44px)] [@media(max-width:740px)_and_(max-height:720px)]:h-[33px]">
           <p className="mr-auto flex items-center gap-2 font-bold md:mr-2 md:text-[17px]">
             <CalendarDays className="size-[18px] shrink-0" aria-hidden />
             {dateLabel(selectedDate)}
@@ -99,13 +99,13 @@ export function DailyHero({
           </StepButton>
         </div>
 
-        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5">
+        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5 max-[741px]:mt-0">
           {isLoading ? (
             <div className="h-11 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64" />
           ) : (
             <h1
               aria-label={`Total spent ${formatCurrency(totalSpent)}`}
-              className="daily-numeric text-[length:min(clamp(2.5rem,5.95svh,3.7rem),calc(68vw/var(--digits)))] leading-[1.15] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(6.1vw,9svh,calc(71vw/var(--digits)),6rem)]"
+              className="daily-numeric text-[length:min(clamp(2.5rem,5.95svh,3.7rem),calc(68vw/var(--digits)))] leading-[1.15] max-[741px]:leading-[1.1] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(6.1vw,9svh,calc(71vw/var(--digits)),6rem)] [@media(max-width:740px)_and_(max-height:720px)]:text-[length:min(2.35rem,calc(68vw/var(--digits)))]"
               style={{ "--digits": Math.max(digits, 3) } as CSSProperties}
             >
               <span aria-hidden="true">

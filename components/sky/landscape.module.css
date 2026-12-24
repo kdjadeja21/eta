@@ -18,7 +18,7 @@
   left: 74%;
   bottom: 0;
   width: max(100%, 180cqh);
-  height: 66%;
+  height: 60%;
   transform: translateX(-74%);
   mask-image: linear-gradient(transparent, #000 22%);
 }
@@ -86,7 +86,7 @@
   .panorama {
     left: 72%;
     width: max(100%, 210cqh);
-    height: 74%;
+    height: 70%;
     transform: translateX(-72%);
   }
 }

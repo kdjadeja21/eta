@@ -221,7 +221,10 @@ function Plot({
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+          className={cn(
+            "pointer-events-none absolute inset-0 h-full w-full overflow-visible",
+            !isBars && "chart-reveal",
+          )}
           aria-hidden
         >
           {isBars ? (
@@ -234,6 +237,7 @@ function Plot({
                 height={HEIGHT - y}
                 rx="4"
                 fill="var(--chart-teal)"
+                className="chart-grow"
                 opacity={active === null || active === i ? 1 : 0.55}
               />
             ))

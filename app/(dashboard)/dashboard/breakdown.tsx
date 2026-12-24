@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { useAmountPrivacy } from "@/components/amount-privacy";
 import {
@@ -38,6 +38,7 @@ export function Breakdown({
   const [hovered, setHovered] = useState<number | null>(null);
   const { isHidden } = useAmountPrivacy();
   const formatCurrency = useFormattedCurrency();
+  const sweepId = useId();
 
   const slices = groupTotals(expenses, group);
   const total = slices.reduce((sum, [, amount]) => sum + amount, 0);
@@ -78,7 +79,11 @@ export function Breakdown({
         {isHidden || total <= 0 ? (
           <ChartPlaceholder isHidden={isHidden} />
         ) : (
-          <div className="flex h-full items-center justify-evenly gap-[6%] pt-3">
+          // Keyed so a new grouping replays the entrance.
+          <div
+            key={group}
+            className="flex h-full items-center justify-evenly gap-[6%] pt-3"
+          >
             <div className="relative w-[42%] max-w-[155px] shrink-0 lg:max-w-[200px]">
               <svg
                 viewBox="0 0 200 200"
@@ -87,32 +92,52 @@ export function Breakdown({
                 className="w-full -rotate-90 overflow-visible"
                 aria-hidden
               >
-                {slices.map(([value, amount], i) => {
-                  const percent = percentOf(amount);
-                  const gap =
-                    slices.length === 1 ? 0 : Math.min(percent * 0.25, 0.72);
-                  const start = offset;
-                  offset += percent;
-                  return (
-                    <circle
-                      key={value}
-                      cx="100"
-                      cy="100"
-                      r="85"
-                      pathLength="100"
-                      stroke={COLORS[i % COLORS.length]}
-                      strokeDasharray={`${percent - gap} ${100 - percent + gap}`}
-                      strokeDashoffset={-start - gap / 2}
-                      opacity={hovered === null || hovered === i ? 1 : 0.5}
-                      className="transition-opacity"
-                      onPointerEnter={() => setHovered(i)}
-                      onPointerLeave={() => setHovered(null)}
-                    />
-                  );
-                })}
+                <mask
+                  id={sweepId}
+                  maskUnits="userSpaceOnUse"
+                  x="-10"
+                  y="-10"
+                  width="220"
+                  height="220"
+                >
+                  <circle
+                    cx="100"
+                    cy="100"
+                    r="85"
+                    pathLength="100"
+                    stroke="white"
+                    strokeWidth="29"
+                    className="chart-sweep"
+                  />
+                </mask>
+                <g mask={`url(#${sweepId})`}>
+                  {slices.map(([value, amount], i) => {
+                    const percent = percentOf(amount);
+                    const gap =
+                      slices.length === 1 ? 0 : Math.min(percent * 0.25, 0.72);
+                    const start = offset;
+                    offset += percent;
+                    return (
+                      <circle
+                        key={value}
+                        cx="100"
+                        cy="100"
+                        r="85"
+                        pathLength="100"
+                        stroke={COLORS[i % COLORS.length]}
+                        strokeDasharray={`${percent - gap} ${100 - percent + gap}`}
+                        strokeDashoffset={-start - gap / 2}
+                        opacity={hovered === null || hovered === i ? 1 : 0.5}
+                        className="transition-opacity"
+                        onPointerEnter={() => setHovered(i)}
+                        onPointerLeave={() => setHovered(null)}
+                      />
+                    );
+                  })}
+                </g>
               </svg>
               {focused && (
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <div className="chart-fade pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                   <b className="daily-numeric text-xl lg:text-3xl">
                     {percentOf(focused[1]).toFixed(1)}%
                   </b>
@@ -122,7 +147,7 @@ export function Breakdown({
                 </div>
               )}
             </div>
-            <ul className="max-h-full min-w-0 flex-1 divide-y overflow-auto max-md:max-w-[245px]">
+            <ul className="chart-fade max-h-full min-w-0 flex-1 divide-y overflow-auto max-md:max-w-[245px]">
               {slices.map(([value, amount], i) => (
                 <li key={value}>
                   <button
