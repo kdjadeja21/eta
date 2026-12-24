@@ -42,7 +42,7 @@ export function VersionScreen({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="fixed inset-x-0 top-0 z-10 flex flex-col overflow-hidden bg-background"
+      className="daily-shell fixed inset-x-0 top-0 z-10 flex flex-col overflow-hidden bg-background"
       style={{ height: VIEWPORT_HEIGHT, maxHeight: VIEWPORT_HEIGHT }}
     >
       {children}

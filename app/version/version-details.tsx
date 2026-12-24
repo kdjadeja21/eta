@@ -1,14 +1,7 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Clock, Globe, Info, Tag } from "lucide-react";
+import { Clock, Globe, Tag } from "lucide-react";
+import { SkyLandscape } from "@/components/sky/landscape";
 
 type VersionDetailsProps = {
   version: string;
@@ -49,79 +42,52 @@ export function VersionDetails({
   lastUpdated,
   timezone,
 }: VersionDetailsProps) {
-  const localTimezone = getLocalTimezoneLabel();
+  const details = [
+    { icon: Clock, label: "Last Deployed (UTC)", value: formatUtcDate(lastUpdated) },
+    {
+      icon: Globe,
+      label: `Last Deployed (${getLocalTimezoneLabel()})`,
+      value: formatLocalDate(lastUpdated),
+    },
+    { icon: Tag, label: "Stored Timezone", value: timezone },
+  ];
 
   return (
-    <Card className="w-full max-w-lg gap-[clamp(0.375rem,1.2vh,1rem)] py-[clamp(0.5rem,1.5vh,1.25rem)] [@media(max-height:560px)_and_(min-width:500px)]:max-w-4xl [@media(max-height:560px)_and_(min-width:500px)]:flex-row [@media(max-height:560px)_and_(min-width:500px)]:items-center [@media(max-height:560px)_and_(min-width:500px)]:gap-5 [@media(max-height:560px)_and_(min-width:500px)]:py-2">
-      <CardHeader className="shrink-0 gap-0.5 px-4 text-center sm:px-5 [@media(max-height:560px)_and_(min-width:500px)]:w-56 [@media(max-height:560px)_and_(min-width:500px)]:px-4">
-        <div className="mx-auto mb-1 flex size-8 items-center justify-center rounded-full bg-primary/10 [@media(max-height:640px)]:mb-0.5 [@media(max-height:640px)]:size-7">
-          <Info className="size-4 text-primary" />
-        </div>
-        <CardTitle className="text-lg leading-tight sm:text-xl [@media(max-height:640px)]:text-base">
-          Application Version
-        </CardTitle>
-        <CardDescription className="text-xs leading-snug sm:text-sm">
-          Deployment details for the Expense Tracker app
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="min-w-0 flex-1 space-y-[clamp(0.375rem,1vh,0.625rem)] px-4 sm:px-5 [@media(max-height:560px)_and_(min-width:500px)]:px-4">
-        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2 [@media(max-height:640px)]:py-1.5">
-          <p className="text-xs text-muted-foreground sm:text-sm">
-            Current Version
-          </p>
-          <Badge className="px-2.5 py-0.5 text-sm font-semibold">
+    <>
+      <section className="daily-on-sky daily-hero relative isolate flex min-h-0 flex-1 flex-col">
+        <SkyLandscape variant="overview" />
+        <div className="daily-shade" aria-hidden />
+        <div className="daily-wrap pt-1">
+          <h1 className="daily-display text-2xl md:text-4xl [@media(max-height:420px)]:text-xl">
+            Application version
+          </h1>
+          <p className="daily-numeric text-6xl leading-tight tracking-[-0.065em] md:text-8xl [@media(max-height:560px)]:text-4xl">
             {version}
-          </Badge>
+          </p>
+          <p className="text-sm [@media(max-height:420px)]:hidden">
+            Deployment details for the Expense Tracker app
+          </p>
         </div>
+      </section>
 
-        <dl className="space-y-[clamp(0.375rem,1vh,0.5rem)]">
-          <div className="flex items-center gap-2.5 rounded-lg border px-3 py-2 [@media(max-height:640px)]:py-1.5">
-            <Clock className="size-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <dt className="text-xs font-medium leading-tight sm:text-sm">
-                Last Deployed (UTC)
-              </dt>
-              <dd className="text-xs leading-tight text-muted-foreground sm:text-sm">
-                {formatUtcDate(lastUpdated)}
-              </dd>
+      <main className="daily-wrap shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <dl className="divide-y border-b [@media(max-height:560px)_and_(min-width:500px)]:grid [@media(max-height:560px)_and_(min-width:500px)]:grid-cols-3 [@media(max-height:560px)_and_(min-width:500px)]:gap-4 [@media(max-height:560px)_and_(min-width:500px)]:divide-y-0">
+          {details.map(({ icon: Icon, label, value }) => (
+            <div key={label} className="flex items-center gap-3 py-2.5 [@media(max-height:640px)]:py-1.5">
+              <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <div className="flex min-w-0 flex-1 flex-col md:flex-row md:justify-between md:gap-4 [@media(max-height:560px)]:!flex-col [@media(max-height:560px)]:!gap-0">
+                <dt className="text-xs font-bold sm:text-sm">{label}</dt>
+                <dd className="text-xs text-muted-foreground sm:text-sm">{value}</dd>
+              </div>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 rounded-lg border px-3 py-2 [@media(max-height:640px)]:py-1.5">
-            <Globe className="size-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <dt className="text-xs font-medium leading-tight sm:text-sm">
-                Last Deployed ({localTimezone})
-              </dt>
-              <dd className="text-xs leading-tight text-muted-foreground sm:text-sm">
-                {formatLocalDate(lastUpdated)}
-              </dd>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 rounded-lg border px-3 py-2 [@media(max-height:640px)]:py-1.5">
-            <Tag className="size-4 shrink-0 text-muted-foreground" />
-            <div className="min-w-0 flex-1">
-              <dt className="text-xs font-medium leading-tight sm:text-sm">
-                Stored Timezone
-              </dt>
-              <dd className="text-xs leading-tight text-muted-foreground sm:text-sm">
-                {timezone}
-              </dd>
-            </div>
-          </div>
+          ))}
         </dl>
-
-        <p className="rounded-lg border border-dashed bg-muted/20 px-3 py-2 text-[11px] leading-snug text-muted-foreground sm:text-xs">
+        <p className="pt-2 text-[11px] leading-snug text-muted-foreground sm:text-xs">
           This page is updated automatically on every production build. The JSON
           API is available at{" "}
-          <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">
-            /api/version
-          </code>
-          .
+          <code className="rounded bg-muted px-1 py-0.5 font-mono">/api/version</code>.
         </p>
-      </CardContent>
-    </Card>
+      </main>
+    </>
   );
 }

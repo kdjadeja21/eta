@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { BarChart3, PieChart as PieIcon } from "lucide-react";
 import {
   PieChart,
@@ -16,47 +14,41 @@ import {
   YAxis,
   CartesianGrid,
 } from "recharts";
-import { useInView } from "@/hooks/use-in-view";
+import { useCurrency } from "@/components/currency-context";
+import { CHART_COLORS, CHART_TICK, CHART_TOOLTIP_STYLE } from "@/lib/chart-theme";
 import { useFormattedCurrency } from "@/lib/currency-utils";
 import type { CategoryBreakdown } from "@/lib/report-service";
 import { cn } from "@/lib/utils";
-
-const COLORS = [
-  "#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8",
-  "#82CA9D", "#FFC658", "#FF6B6B", "#4ECDC4", "#45B7D1",
-];
+import { ReportSection, ToggleGroup } from "./report-section";
 
 interface CategoryBreakdownProps {
   categories: CategoryBreakdown[];
-  totalSpent: number;
 }
 
 type ViewMode = "donut" | "bar";
 type Metric = "amount" | "pct";
 
-export function CategoryBreakdownChart({ categories, totalSpent }: CategoryBreakdownProps) {
-  const [ref, inView] = useInView<HTMLDivElement>();
+export function CategoryBreakdownChart({ categories }: CategoryBreakdownProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("donut");
   const [metric, setMetric] = useState<Metric>("amount");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const formatCurrency = useFormattedCurrency();
+  const { currency } = useCurrency();
 
-  const top10 = categories.slice(0, 10);
-
-  const chartData = top10.map((c, i) => ({
+  const chartData = categories.slice(0, 10).map((c, i) => ({
     name: c.category,
     value: metric === "amount" ? c.amount : c.percentage,
     rawAmount: c.amount,
     pct: c.percentage,
-    color: COLORS[i % COLORS.length],
+    color: CHART_COLORS[i % CHART_COLORS.length],
   }));
 
   const CustomTooltip = ({ active, payload }: any) => {
     if (!active || !payload?.length) return null;
     const d = payload[0].payload;
     return (
-      <div className="bg-background border rounded-lg p-2.5 shadow text-xs space-y-1">
-        <p className="font-semibold text-sm">{d.name}</p>
+      <div className="p-2.5" style={CHART_TOOLTIP_STYLE}>
+        <p className="font-bold">{d.name}</p>
         <p>{formatCurrency(d.rawAmount)}</p>
         <p className="text-muted-foreground">{d.pct.toFixed(1)}% of total</p>
       </div>
@@ -64,162 +56,113 @@ export function CategoryBreakdownChart({ categories, totalSpent }: CategoryBreak
   };
 
   return (
-    <Card ref={ref}>
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <CardTitle className="text-base flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-muted-foreground" />
-            Spending by Category
-          </CardTitle>
-          <div className="flex items-center gap-1">
-            {/* Metric toggle */}
-            <div className="flex rounded-md border overflow-hidden text-xs">
-              <button
-                onClick={() => setMetric("amount")}
-                className={cn(
-                  "px-2 py-1 cursor-pointer transition-colors",
-                  metric === "amount" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                )}
-              >
-                ₹
-              </button>
-              <button
-                onClick={() => setMetric("pct")}
-                className={cn(
-                  "px-2 py-1 cursor-pointer transition-colors",
-                  metric === "pct" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                )}
-              >
-                %
-              </button>
-            </div>
-            {/* View toggle */}
-            <div className="flex rounded-md border overflow-hidden">
-              <button
-                onClick={() => setViewMode("donut")}
-                className={cn(
-                  "p-1 cursor-pointer transition-colors",
-                  viewMode === "donut" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                )}
-              >
-                <PieIcon className="h-3.5 w-3.5" />
-              </button>
-              <button
-                onClick={() => setViewMode("bar")}
-                className={cn(
-                  "p-1 cursor-pointer transition-colors",
-                  viewMode === "bar" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                )}
-              >
-                <BarChart3 className="h-3.5 w-3.5" />
-              </button>
-            </div>
+    <div className="border-b">
+      <ReportSection
+        title="Categories"
+        action={
+          <div className="flex gap-2">
+            <ToggleGroup<Metric>
+              label="Measure"
+              value={metric}
+              onChange={setMetric}
+              options={[
+                { value: "amount", label: "Amount", content: currency.symbol },
+                { value: "pct", label: "Percentage", content: "%" },
+              ]}
+            />
+            <ToggleGroup<ViewMode>
+              label="Chart type"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: "donut", label: "Donut chart", content: <PieIcon className="size-4" /> },
+                { value: "bar", label: "Bar chart", content: <BarChart3 className="size-4" /> },
+              ]}
+            />
           </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {viewMode === "donut" ? (
-          <div className="flex flex-col lg:flex-row gap-4 items-center">
-            <div className="h-64 w-full lg:w-64 shrink-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={2}
-                    dataKey="value"
-                    isAnimationActive={inView}
-                    animationBegin={0}
-                    animationDuration={800}
-                    onMouseEnter={(_, i) => setActiveIndex(i)}
+        }
+      >
+        {(inView) =>
+          viewMode === "donut" ? (
+            <div className="flex flex-col items-center gap-6 md:flex-row md:gap-12">
+              <div className="h-56 w-full shrink-0 md:w-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={chartData}
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={72}
+                      outerRadius={100}
+                      paddingAngle={1}
+                      dataKey="value"
+                      isAnimationActive={inView}
+                      animationDuration={800}
+                      onMouseEnter={(_, i) => setActiveIndex(i)}
+                      onMouseLeave={() => setActiveIndex(null)}
+                    >
+                      {chartData.map((entry, i) => (
+                        <Cell
+                          key={entry.name}
+                          fill={entry.color}
+                          opacity={activeIndex === null || activeIndex === i ? 1 : 0.5}
+                          strokeWidth={0}
+                        />
+                      ))}
+                    </Pie>
+                    <Tooltip content={<CustomTooltip />} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <ul className="w-full min-w-0 flex-1 divide-y">
+                {chartData.map((d, i) => (
+                  <li
+                    key={d.name}
+                    className={cn(
+                      "flex items-center gap-2.5 py-2.5 text-sm transition-opacity",
+                      activeIndex !== null && activeIndex !== i && "opacity-60",
+                    )}
+                    onMouseEnter={() => setActiveIndex(i)}
                     onMouseLeave={() => setActiveIndex(null)}
                   >
-                    {chartData.map((entry, i) => (
-                      <Cell
-                        key={entry.name}
-                        fill={entry.color}
-                        opacity={activeIndex === null || activeIndex === i ? 1 : 0.55}
-                        strokeWidth={activeIndex === i ? 2 : 0}
-                        stroke={activeIndex === i ? entry.color : "transparent"}
-                      />
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
+                    <span className="truncate">{d.name}</span>
+                    <small className="ml-auto text-muted-foreground">{d.pct.toFixed(1)}%</small>
+                    <b className="daily-numeric">{formatCurrency(d.rawAmount)}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <div className="h-80">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                  <XAxis
+                    type="number"
+                    tick={CHART_TICK}
+                    tickFormatter={(v) =>
+                      metric === "amount" ? formatCurrency(v) : `${v.toFixed(0)}%`
+                    }
+                  />
+                  <YAxis type="category" dataKey="name" tick={CHART_TICK} width={96} />
+                  <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--muted)" }} />
+                  <Bar
+                    dataKey="value"
+                    radius={[0, 6, 6, 0]}
+                    isAnimationActive={inView}
+                    animationDuration={700}
+                  >
+                    {chartData.map((entry) => (
+                      <Cell key={entry.name} fill={entry.color} />
                     ))}
-                  </Pie>
-                  <Tooltip content={<CustomTooltip />} />
-                </PieChart>
+                  </Bar>
+                </BarChart>
               </ResponsiveContainer>
             </div>
-            {/* Legend */}
-            <div className="flex-1 space-y-2 w-full">
-              {chartData.map((d, i) => (
-                <div
-                  key={d.name}
-                  className={cn(
-                    "flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-sm cursor-pointer transition-all",
-                    activeIndex === i ? "bg-muted" : "hover:bg-muted/50"
-                  )}
-                  onMouseEnter={() => setActiveIndex(i)}
-                  onMouseLeave={() => setActiveIndex(null)}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: d.color }} />
-                    <span className="truncate font-medium">{d.name}</span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0 text-right">
-                    <span className="text-muted-foreground text-xs">{d.pct.toFixed(1)}%</span>
-                    <span className="font-semibold">{formatCurrency(d.rawAmount)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="h-72">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={chartData}
-                layout="vertical"
-                margin={{ top: 0, right: 16, left: 8, bottom: 0 }}
-              >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} className="opacity-20" />
-                <XAxis
-                  type="number"
-                  tick={{ fontSize: 10 }}
-                  tickFormatter={(v) =>
-                    metric === "amount" ? formatCurrency(v) : `${v.toFixed(0)}%`
-                  }
-                />
-                <YAxis
-                  type="category"
-                  dataKey="name"
-                  tick={{ fontSize: 11 }}
-                  width={110}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar
-                  dataKey="value"
-                  radius={[0, 6, 6, 0]}
-                  isAnimationActive={inView}
-                  animationBegin={0}
-                  animationDuration={700}
-                  onMouseEnter={(_, i) => setActiveIndex(i)}
-                  onMouseLeave={() => setActiveIndex(null)}
-                >
-                  {chartData.map((entry, i) => (
-                    <Cell
-                      key={entry.name}
-                      fill={entry.color}
-                      opacity={activeIndex === null || activeIndex === i ? 1 : 0.6}
-                    />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          )
+        }
+      </ReportSection>
+    </div>
   );
 }

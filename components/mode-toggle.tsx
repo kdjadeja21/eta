@@ -1,9 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { usePathname } from "next/navigation";
 import { Check, Moon, Sun, type LucideProps } from "lucide-react";
-import { isSkyRoute } from "@/app/(dashboard)/sky-routes";
 import { useSkyTheme, type ThemeMode } from "@/components/sky-theme";
 import { Button } from "@/components/ui/button";
 import {
@@ -128,7 +126,6 @@ function ModeList({
   const { mode, schedule, place, chooseMode, clock, setPreviewMinute } =
     useSkyTheme();
   const [rise, set] = schedule;
-  const canPreview = isSkyRoute(usePathname());
   const PeriodIcon = clock?.day ? Sun : Moon;
 
   const preview = () => {
@@ -181,11 +178,9 @@ function ModeList({
         </p>
       )}
       <div className="flex flex-wrap gap-x-6 gap-y-1 border-t pt-3">
-        {canPreview && (
-          <Button variant="link" className="px-0" onClick={preview}>
-            Preview day
-          </Button>
-        )}
+        <Button variant="link" className="px-0" onClick={preview}>
+          Preview day
+        </Button>
         <Button variant="link" className="px-0" onClick={() => setView("times")}>
           Set times
         </Button>

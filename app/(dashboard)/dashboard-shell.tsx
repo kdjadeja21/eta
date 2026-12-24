@@ -1,29 +1,11 @@
-"use client";
-
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
 import { DayPreview } from "@/components/sky/day-preview";
-import { cn } from "@/lib/utils";
-import { isSkyRoute } from "./sky-routes";
 
-export function DashboardShell({
-  fontClassName,
-  children,
-}: {
-  fontClassName: string;
-  children: ReactNode;
-}) {
-  const isSky = isSkyRoute(usePathname());
-
+export function DashboardShell({ children }: { children: ReactNode }) {
   return (
-    <div
-      className={cn(
-        "flex min-h-dvh flex-col",
-        isSky && ["daily-theme bg-background text-foreground", fontClassName],
-      )}
-    >
+    <div className="daily-shell flex min-h-dvh flex-col">
       {children}
-      {isSky && <DayPreview />}
+      <DayPreview />
     </div>
   );
 }
