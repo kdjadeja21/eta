@@ -12,8 +12,6 @@ const navItems = [
   { href: "/reports", label: "Reports", icon: FileBarChart2 },
 ] as const;
 
-const mobileNavItems = [navItems[0], navItems[1]] as const;
-
 function isActiveRoute(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -55,8 +53,8 @@ export function MobileBottomNav() {
       aria-label="Main navigation"
       className="fixed inset-x-0 bottom-[var(--vv-offset-bottom)] z-50 border-t bg-background px-[4vw] pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] md:hidden"
     >
-      <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-        {mobileNavItems.map(({ href, label, icon: Icon }) => {
+      <div className="mx-auto flex max-w-lg items-center justify-between gap-1 min-[360px]:gap-3">
+        {navItems.map(({ href, label, icon: Icon }) => {
           const isActive = isActiveRoute(pathname, href);
 
           return (
@@ -65,7 +63,7 @@ export function MobileBottomNav() {
               href={href}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex h-[52px] flex-1 flex-col items-center justify-center gap-1 text-xs font-bold",
+                "flex h-[52px] flex-1 flex-col items-center justify-center gap-1 whitespace-nowrap text-xs font-bold",
                 isActive ? "text-primary" : "text-muted-foreground",
               )}
             >
@@ -78,7 +76,7 @@ export function MobileBottomNav() {
           type="button"
           onClick={openAddExpense}
           aria-label="Add expense"
-          className="ml-2 flex h-[46px] shrink-0 items-center gap-2 rounded-full bg-primary px-7 font-bold text-primary-foreground transition-transform active:scale-95"
+          className="flex h-[46px] shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 font-bold text-primary-foreground transition-transform active:scale-95 min-[360px]:px-5"
         >
           <Plus className="size-5" aria-hidden />
           Add
