@@ -46,6 +46,10 @@ export function Breakdown({
   const focused = slices[hovered ?? 0];
   const groupLabel = FACETS.find(({ key }) => key === group)!.label;
 
+  // Circles are reused by position and never removed, so a regrouped ring
+  // resizes its slices and surplus ones shrink away.
+  const [ringSize, setRingSize] = useState(slices.length);
+  if (slices.length > ringSize) setRingSize(slices.length);
   let offset = 0;
 
   return (
@@ -79,11 +83,7 @@ export function Breakdown({
         {isHidden || total <= 0 ? (
           <ChartPlaceholder isHidden={isHidden} />
         ) : (
-          // Keyed so a new grouping replays the entrance.
-          <div
-            key={group}
-            className="flex h-full items-center justify-evenly gap-[6%] pt-3"
-          >
+          <div className="flex h-full items-center justify-evenly gap-[6%] pt-3">
             <div className="relative w-[42%] max-w-[155px] shrink-0 lg:max-w-[200px]">
               <svg
                 viewBox="0 0 200 200"
@@ -111,24 +111,26 @@ export function Breakdown({
                   />
                 </mask>
                 <g mask={`url(#${sweepId})`}>
-                  {slices.map(([value, amount], i) => {
-                    const percent = percentOf(amount);
+                  {Array.from({ length: ringSize }, (_, i) => {
+                    const percent = i < slices.length ? percentOf(slices[i][1]) : 0;
                     const gap =
                       slices.length === 1 ? 0 : Math.min(percent * 0.25, 0.72);
                     const start = offset;
                     offset += percent;
                     return (
                       <circle
-                        key={value}
+                        key={i}
                         cx="100"
                         cy="100"
                         r="85"
                         pathLength="100"
                         stroke={COLORS[i % COLORS.length]}
-                        strokeDasharray={`${percent - gap} ${100 - percent + gap}`}
-                        strokeDashoffset={-start - gap / 2}
+                        style={{
+                          strokeDasharray: `${percent - gap} ${100 - percent + gap}`,
+                          strokeDashoffset: -start - gap / 2,
+                        }}
                         opacity={hovered === null || hovered === i ? 1 : 0.5}
-                        className="transition-opacity"
+                        className="chart-slice"
                         onPointerEnter={() => setHovered(i)}
                         onPointerLeave={() => setHovered(null)}
                       />
@@ -137,7 +139,10 @@ export function Breakdown({
                 </g>
               </svg>
               {focused && (
-                <div className="chart-fade pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <div
+                  key={group}
+                  className="chart-fade pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
+                >
                   <b className="daily-numeric text-xl lg:text-3xl">
                     {percentOf(focused[1]).toFixed(1)}%
                   </b>
@@ -147,7 +152,10 @@ export function Breakdown({
                 </div>
               )}
             </div>
-            <ul className="chart-fade max-h-full min-w-0 flex-1 divide-y overflow-auto max-md:max-w-[245px]">
+            <ul
+              key={group}
+              className="chart-fade max-h-full min-w-0 flex-1 divide-y overflow-auto max-md:max-w-[245px]"
+            >
               {slices.map(([value, amount], i) => (
                 <li key={value}>
                   <button

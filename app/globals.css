@@ -359,6 +359,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .chart-sweep { animation: chart-sweep 0.8s ease-in-out both; }
   .chart-fade { animation: chart-fade 0.3s ease-out both; }
+  .chart-slice {
+    transition:
+      stroke-dasharray 0.7s ease-in-out,
+      stroke-dashoffset 0.7s ease-in-out,
+      opacity 0.15s;
+  }
   .chart-reveal { animation: chart-reveal 0.52s ease-out both; }
   .chart-grow {
     transform-box: fill-box;
