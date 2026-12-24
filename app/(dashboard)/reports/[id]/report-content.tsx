@@ -107,7 +107,7 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
           <Button asChild variant="ghost" className={`${HERO_BUTTON} mr-auto`}>
             <Link href="/reports">
               <ArrowLeft className="size-4" aria-hidden />
-              All reports
+              <span className="max-[359px]:sr-only">All reports</span>
             </Link>
           </Button>
           {loaded && (

@@ -43,13 +43,14 @@ export function VersionDetails({
   timezone,
 }: VersionDetailsProps) {
   const details = [
-    { icon: Clock, label: "Last Deployed (UTC)", value: formatUtcDate(lastUpdated) },
+    { id: "utc", icon: Clock, label: "Last Deployed (UTC)", value: formatUtcDate(lastUpdated) },
     {
+      id: "local",
       icon: Globe,
       label: `Last Deployed (${getLocalTimezoneLabel()})`,
       value: formatLocalDate(lastUpdated),
     },
-    { icon: Tag, label: "Stored Timezone", value: timezone },
+    { id: "stored", icon: Tag, label: "Stored Timezone", value: timezone },
   ];
 
   return (
@@ -72,8 +73,8 @@ export function VersionDetails({
 
       <main className="daily-wrap shrink-0 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <dl className="divide-y border-b [@media(max-height:560px)_and_(min-width:500px)]:grid [@media(max-height:560px)_and_(min-width:500px)]:grid-cols-3 [@media(max-height:560px)_and_(min-width:500px)]:gap-4 [@media(max-height:560px)_and_(min-width:500px)]:divide-y-0">
-          {details.map(({ icon: Icon, label, value }) => (
-            <div key={label} className="flex items-center gap-3 py-2.5 [@media(max-height:640px)]:py-1.5">
+          {details.map(({ id, icon: Icon, label, value }) => (
+            <div key={id} className="flex items-center gap-3 py-2.5 [@media(max-height:640px)]:py-1.5">
               <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <div className="flex min-w-0 flex-1 flex-col md:flex-row md:justify-between md:gap-4 [@media(max-height:560px)]:!flex-col [@media(max-height:560px)]:!gap-0">
                 <dt className="text-xs font-bold sm:text-sm">{label}</dt>
