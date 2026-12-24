@@ -67,7 +67,8 @@
 
 .night,
 .evening,
-.afterglow {
+.afterglow,
+.wash {
   opacity: 0;
 }
 

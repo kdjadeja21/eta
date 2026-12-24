@@ -58,7 +58,16 @@ export function createToneController(shell: HTMLElement) {
     settle,
     dispose() {
       cancelAnimationFrame(frame);
-      for (const name of ["surface-mix", "ink-mix", "tone", "shade", "horizon"]) {
+      for (const name of [
+        "surface-mix",
+        "ink-mix",
+        "tone",
+        "shade",
+        "horizon",
+        "sun-wash",
+        "night-wash",
+        "west",
+      ]) {
         shell.style.removeProperty(`--daily-${name}`);
       }
     },

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useSkyTheme } from "@/components/sky-theme";
+import { useSkyTheme, type SkyTarget } from "@/components/sky-theme";
 import { HORIZON_PHASE } from "@/lib/sky-phase";
 import { cn } from "@/lib/utils";
 import { createToneController, smooth } from "./tone";
 import styles from "./landscape.module.css";
 
 const DURATION_MS = 2600;
+const MIN_DURATION_MS = 650;
+const SETTLE_DURATION_MS = 900;
 // The surface fade starts half its length before the sun reaches the ridge.
 const TONE_LEAD = 460 / DURATION_MS;
 
@@ -36,25 +38,41 @@ function blend(from: number[], to: number[], t: number) {
   return from.map((value, i) => Math.round(value + (to[i] - value) * t));
 }
 
-/** Draws one frame of the sky, from noon (0) to full night (1). */
-function paint(scene: HTMLDivElement, t: number) {
+type SkyFrame = Pick<SkyTarget, "t" | "arc" | "auto">;
+
+/** Draws one frame of the sky. */
+function paint(scene: HTMLDivElement, { t, arc, auto }: SkyFrame) {
   const find = <T extends Element>(part: string) =>
     scene.querySelector<T & ElementCSSInlineStyle>(`[data-part="${part}"]`);
+  // Manual modes keep the sunset path; Auto moves along the day's arc.
+  const follow = (manual: number, live: number) =>
+    manual + (live - manual) * auto;
 
   const travel = smooth(t, 0, 0.73);
   const warmth = smooth(t, 0, 0.44) * (1 - smooth(t, 0.5, 0.89));
   const dusk = smooth(t, 0.32, 0.655);
   const stars = smooth(t, 0.54, 0.97);
   const rise = smooth(t, 0.54, 1);
-  const x = 1540 - 125 * travel;
-  const y = 170 + 236 * (0.65 * travel + 0.35 * travel * travel);
-  const moonX = 1418 + 56 * rise;
-  const moonY = 381 - 171 * rise - 20 * rise * (1 - rise);
+  const height = Math.cos((arc * Math.PI) / 2);
+  const x = follow(1540 - 125 * travel, 1430 + 144 * arc);
+  const y = follow(
+    170 + 236 * (0.65 * travel + 0.35 * travel * travel),
+    177 +
+      111 * (1 - height) +
+      57 * smooth(t, 0.14, 0.49) +
+      100 * smooth(t, 0.49, 0.65),
+  );
+  const moonX = follow(1418 + 56 * rise, 1420 - 135 * arc);
+  const moonY = follow(
+    381 - 171 * rise - 20 * rise * (1 - rise),
+    361 - 79 * rise - 100 * height,
+  );
 
   find("sun")?.setAttribute("transform", `translate(${x} ${y})`);
-  find("reflection")?.setAttribute("transform", `translate(${x - 28} 544)`);
+  find("reflection")?.setAttribute("transform", `translate(${Math.min(1512, x - 28)} 544)`);
   find("moon")?.setAttribute("transform", `translate(${moonX} ${moonY})`);
-  find("glints")?.setAttribute("transform", `translate(${moonX} 523)`);
+  find("haze")?.setAttribute("cx", String(x));
+  find("glints")?.setAttribute("transform", `translate(${Math.min(moonX, 1515)} 523)`);
 
   const setOpacity = (part: string, value: number) => {
     const node = find(part);
@@ -70,23 +88,45 @@ function paint(scene: HTMLDivElement, t: number) {
   setOpacity("evening", warmth);
   setOpacity("afterglow", dusk);
 
+  // Lights the same two paintings differently on either side of noon.
+  const late = (arc + 1) / 2;
+  const tint = blend(
+    blend([255, 189, 167], [255, 162, 77], late),
+    blend([104, 69, 145], [74, 121, 194], late),
+    smooth(t, 0.42, 0.82),
+  );
+  const tintAmount =
+    auto *
+    (t < HORIZON_PHASE
+      ? 0.3 * smooth(t, 0, 0.42)
+      : 0.3 - 0.26 * smooth(t, HORIZON_PHASE, 1));
+  const wash = find("wash");
+  if (wash) {
+    wash.style.backgroundColor = `rgb(${tint.join(",")})`;
+    wash.style.opacity = String(tintAmount);
+  }
+
   const horizon = blend([200, 235, 255], [175, 134, 175], warmth * 0.78);
   const sky = blend(
-    blend(horizon, [14, 22, 60], dusk * 0.98),
-    [3, 19, 41],
-    stars,
+    blend(blend(horizon, [14, 22, 60], dusk * 0.98), [3, 19, 41], stars),
+    tint,
+    tintAmount,
   );
   scene.style.backgroundColor = `rgb(${sky.join(",")})`;
   scene.dataset.painted = "";
+
   const shell = scene.closest<HTMLElement>(".daily-theme");
-  shell?.style.setProperty(
-    "--daily-shade",
-    (smooth(t, 0.465, 0.51) * (1 - smooth(t, 0.6, 0.72))).toFixed(3),
+  const setShell = (name: string, value: string) =>
+    shell?.style.setProperty(`--daily-${name}`, value);
+  const percent = (value: number) => `${(100 * value).toFixed(2)}%`;
+  setShell("shade", (1 - smooth(t, 0.5, 0.79)).toFixed(3));
+  setShell(
+    "horizon",
+    percent(smooth(t, 0.36, 0.46) * (1 - smooth(t, 0.62, 0.76))),
   );
-  shell?.style.setProperty(
-    "--daily-horizon",
-    `${(100 * smooth(t, 0.36, 0.46) * (1 - smooth(t, 0.62, 0.76))).toFixed(1)}%`,
-  );
+  setShell("sun-wash", percent(auto * smooth(t, 0, 0.45)));
+  setShell("night-wash", percent(auto * smooth(t, 0.53, 1)));
+  setShell("west", percent(late));
 }
 
 /** `overview` lowers the painting so the dashboard's insight line stays clear. */
@@ -95,10 +135,12 @@ export function SkyLandscape({
 }: {
   variant?: "daily" | "overview";
 }) {
-  const { skyTarget } = useSkyTheme();
+  const { skyTarget, previewMinute } = useSkyTheme();
+  // Scrubbing a preview has to track the slider exactly.
+  const instant = previewMinute !== null;
   const toneRef = useRef<ReturnType<typeof createToneController> | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
-  const phaseRef = useRef<number | null>(null);
+  const frameRef = useRef<SkyFrame | null>(null);
   const [preloaded, setPreloaded] = useState(false);
   useEffect(() => {
     const preload = () => setPreloaded(true);
@@ -142,42 +184,56 @@ export function SkyLandscape({
     const tone = (toneRef.current ??= createToneController(shell));
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
-    let lastTime = performance.now();
 
+    const from = frameRef.current;
     // Both paintings are needed as soon as the sky is between or leaving them.
-    const from = phaseRef.current;
     if (
-      (skyTarget > 0 && skyTarget < 1) ||
-      (from !== null && from !== skyTarget)
+      (skyTarget.t > 0 && skyTarget.t < 1) ||
+      (from !== null && from.t !== skyTarget.t)
     ) {
       setPreloaded(true);
     }
 
-    const draw = (phase: number, immediate = false) => {
-      phaseRef.current = phase;
-      paint(scene, phase);
+    const draw = (next: SkyFrame, immediate = false) => {
+      frameRef.current = next;
+      paint(scene, next);
       tone.set(
-        skyTarget >= HORIZON_PHASE
-          ? phase >= HORIZON_PHASE - TONE_LEAD
-          : phase > HORIZON_PHASE + TONE_LEAD,
+        skyTarget.dark
+          ? next.t >= HORIZON_PHASE - TONE_LEAD
+          : next.t > HORIZON_PHASE + TONE_LEAD,
         immediate,
       );
     };
 
-    if (from === null || reduceMotion.matches || document.hidden) {
+    if (from === null || instant || reduceMotion.matches || document.hidden) {
       draw(skyTarget, true);
       return;
     }
 
+    const distance = Math.max(
+      Math.abs(from.t - skyTarget.t),
+      Math.abs(from.arc - skyTarget.arc) * 0.35,
+      Math.abs(from.auto - skyTarget.auto) * 0.4,
+    );
+    if (distance === 0) {
+      draw(skyTarget);
+      return;
+    }
+    const duration =
+      distance < 0.01
+        ? SETTLE_DURATION_MS
+        : Math.max(MIN_DURATION_MS, DURATION_MS * distance);
+    const startedAt = performance.now();
+
     const tick = (now: number) => {
-      const step = Math.max(0, Math.min(90, now - lastTime)) / DURATION_MS;
-      lastTime = now;
-      const phase = phaseRef.current ?? skyTarget;
-      if (Math.abs(skyTarget - phase) <= step) {
+      const fraction = smooth(now - startedAt, 0, duration);
+      if (fraction >= 1) {
         draw(skyTarget);
         return;
       }
-      draw(phase + Math.sign(skyTarget - phase) * step);
+      const mix = (key: keyof SkyFrame) =>
+        from[key] + fraction * (skyTarget[key] - from[key]);
+      draw({ t: mix("t"), arc: mix("arc"), auto: mix("auto") });
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -195,9 +251,9 @@ export function SkyLandscape({
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", settle);
     };
-  }, [skyTarget]);
+  }, [skyTarget, instant]);
 
-  const showMoonCover = preloaded || skyTarget === 1;
+  const showMoonCover = preloaded || skyTarget?.t === 1;
 
   return (
     <div
@@ -334,6 +390,7 @@ export function SkyLandscape({
             </g>
           </svg>
         </div>
+        <div className={styles.wash} data-part="wash" />
       </div>
     </div>
   );
