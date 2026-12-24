@@ -1,8 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { usePathname } from "next/navigation";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Pause, Play, Sun } from "lucide-react";
 import { useSkyTheme } from "@/components/sky-theme";
 import {
   getSkyPhase,
@@ -13,6 +19,9 @@ import {
 import { cn } from "@/lib/utils";
 
 const BAR_ID = "day-preview";
+const LAST_MINUTE = 1439;
+/** How long playback takes to run through the whole day. */
+const PLAY_MS = 16_000;
 
 const SHORTCUTS = [
   { label: "Midnight", minute: 0 },
@@ -48,7 +57,7 @@ function trackColor(t: number) {
 function dayGradient(date: number, schedule: SunSchedule, place?: SkyPlace) {
   const stops = Array.from({ length: 49 }, (_, i) => {
     const time = new Date(date);
-    time.setHours(0, Math.min(i * 30, 1439), 0, 0);
+    time.setHours(0, Math.min(i * 30, LAST_MINUTE), 0, 0);
     return trackColor(getSkyPhase(time, schedule, place).t);
   });
   return `linear-gradient(90deg, ${stops.join(", ")})`;
@@ -61,8 +70,40 @@ export function DayPreview() {
   const sliderRef = useRef<HTMLInputElement>(null);
   const pathname = usePathname();
   const isOpen = previewMinute !== null;
+  const [playing, setPlaying] = useState(false);
+  const playFromRef = useRef(0);
+  const pausedRef = useRef(false);
 
   useEffect(() => () => setPreviewMinute(null), [pathname, setPreviewMinute]);
+
+  useEffect(() => {
+    if (isOpen) return;
+    setPlaying(false);
+    pausedRef.current = false;
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!playing || !isOpen) return;
+
+    let position = playFromRef.current;
+    let last = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      // Capped so a background tab resumes where it left off.
+      const elapsed = Math.max(0, Math.min(100, now - last));
+      last = now;
+      position = Math.min(
+        LAST_MINUTE,
+        position + (elapsed * LAST_MINUTE) / PLAY_MS,
+      );
+      setPreviewMinute(Math.floor(position));
+      if (position >= LAST_MINUTE) {
+        setPlaying(false);
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing, isOpen, setPreviewMinute]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -109,6 +150,24 @@ export function DayPreview() {
   });
   const readout = `${clock.label} · ${time}`;
   const PeriodIcon = clock.day ? Sun : Moon;
+  const PlayIcon = playing ? Pause : Play;
+
+  const togglePlay = () => {
+    if (playing) {
+      pausedRef.current = true;
+    } else {
+      const resume = pausedRef.current && previewMinute < LAST_MINUTE;
+      playFromRef.current = resume ? previewMinute : 0;
+      setPreviewMinute(playFromRef.current);
+    }
+    setPlaying(!playing);
+  };
+
+  const jumpTo = (minute: number) => {
+    setPlaying(false);
+    pausedRef.current = false;
+    setPreviewMinute(minute);
+  };
 
   return (
     <div
@@ -121,7 +180,7 @@ export function DayPreview() {
         <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <PeriodIcon className="size-5" aria-hidden />
         </span>
-        <output className="mr-auto">
+        <output className="mr-auto" aria-live={playing ? "off" : "polite"}>
           <span className="daily-numeric block text-2xl leading-tight tabular-nums">
             {time}
           </span>
@@ -129,6 +188,15 @@ export function DayPreview() {
             {clock.label}
           </span>
         </output>
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label={playing ? "Pause day preview" : "Play whole day"}
+          title={playing ? "Pause" : "Play whole day"}
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border transition hover:bg-muted active:scale-95"
+        >
+          <PlayIcon className="size-5 fill-current" aria-hidden />
+        </button>
         <button
           type="button"
           onClick={() => {
@@ -147,10 +215,10 @@ export function DayPreview() {
         ref={sliderRef}
         type="range"
         min={0}
-        max={1439}
+        max={LAST_MINUTE}
         step={1}
         value={previewMinute}
-        onChange={(event) => setPreviewMinute(Number(event.target.value))}
+        onChange={(event) => jumpTo(Number(event.target.value))}
         aria-label="Preview time of day"
         aria-valuetext={readout}
         className="day-preview-slider mt-3"
@@ -162,7 +230,7 @@ export function DayPreview() {
             key={label}
             type="button"
             aria-pressed={previewMinute === minute}
-            onClick={() => setPreviewMinute(minute)}
+            onClick={() => jumpTo(minute)}
             className={cn(
               "h-10 cursor-pointer rounded-full border text-xs font-bold transition-colors",
               previewMinute === minute
