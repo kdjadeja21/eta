@@ -132,13 +132,13 @@
 @media (min-width: 531px) and (max-width: 740px) {
   .scene {
     --art-width: 95cqw;
-    --art-height: 61cqh;
+    --art-height: 45cqh;
   }
 }
 
 @media (max-width: 530px) {
   .scene {
     --art-width: min(130cqw, 150cqh);
-    --art-height: 47cqh;
+    --art-height: 44cqh;
   }
 }

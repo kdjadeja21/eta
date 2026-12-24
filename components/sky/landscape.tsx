@@ -25,6 +25,8 @@ const ABOVE_PEAKS = `M-724 -724H2896V${RIDGE[0][1]}H2172L${RIDGE.slice(1).flat()
 type Orbit = { center: number; radius: number; crest: number };
 
 const DEFAULT_ORBIT: Orbit = { center: 1060, radius: 560, crest: 92 };
+const BODY_RADIUS = 44;
+const TEXT_GAP = 16;
 
 function skyline(x: number) {
   for (let i = 1; i < RIDGE.length; i++) {
@@ -35,13 +37,24 @@ function skyline(x: number) {
   return RIDGE[RIDGE.length - 1][1];
 }
 
+/** Right edge of the header content that reaches down to the sun's height. */
+function contentEdge(content: Element | null | undefined, top: number) {
+  let edge = 0;
+  content?.querySelectorAll("h1, p, button").forEach((node) => {
+    const box = node.getBoundingClientRect();
+    if (box.bottom > top) edge = Math.max(edge, box.right);
+  });
+  return edge;
+}
+
 /** Keeps the path clear of the header text however the painting is cropped. */
 function measureOrbit(scene: Element, light: Element): Orbit | null {
   const header = scene.getBoundingClientRect();
   const art = light.getBoundingClientRect();
   if (!art.width || !art.height) return null;
 
-  const radius = (2172 * 0.1875 * header.width) / art.width;
+  const span = (2172 * 0.1875 * header.width) / art.width;
+  const crest = header.width <= 740 ? 110 : header.width <= 900 ? 80 : 94;
   const safeStart =
     header.width <= 530
       ? 0.24
@@ -50,12 +63,23 @@ function measureOrbit(scene: Element, light: Element): Orbit | null {
         : header.width <= 900
           ? 0.465
           : 0.46;
-  const first =
-    ((header.width * safeStart - (art.left - header.left)) * 2172) / art.width;
+  let start = header.left + header.width * safeStart;
+  // Phones stack the text above the painting; wider headers put it beside.
+  if (header.width > 740) {
+    const scale = art.height / 724;
+    const edge = contentEdge(
+      scene.parentElement?.querySelector("[data-orbit-clear]"),
+      art.top + (crest - BODY_RADIUS) * scale,
+    );
+    if (edge) start = Math.max(start, edge + BODY_RADIUS * scale + TEXT_GAP);
+  }
+  const first = ((start - art.left) * 2172) / art.width;
+  // A narrower path still ends on the ridge when the text takes more room.
+  const radius = Math.max(150, Math.min(span, (1650 - first) / 2));
   return {
     center: Math.min(1650 - radius, Math.max(110 + radius, first + radius)),
     radius,
-    crest: header.width <= 740 ? 84 : header.width <= 900 ? 80 : 94,
+    crest,
   };
 }
 
@@ -193,9 +217,20 @@ export function SkyLandscape() {
     const observer = new ResizeObserver(measure);
     observer.observe(scene);
     observer.observe(light);
+    // Loaded and counting totals change how far the header text reaches.
+    const content = scene.parentElement?.querySelector("[data-orbit-clear]");
+    const textObserver = new MutationObserver(measure);
+    if (content) {
+      textObserver.observe(content, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    }
 
     return () => {
       observer.disconnect();
+      textObserver.disconnect();
       toneRef.current?.dispose();
       toneRef.current = null;
     };
@@ -312,7 +347,7 @@ export function SkyLandscape() {
         <g clipPath="url(#daily-above-peaks)">
           <g data-part="sun">
             <circle data-round r="230" fill="url(#daily-glow)" />
-            <circle data-round r="44" fill="url(#daily-gold)" />
+            <circle data-round r={BODY_RADIUS} fill="url(#daily-gold)" />
           </g>
         </g>
         <ellipse data-part="haze" rx="365" ry="92" fill="url(#daily-glow)" />
