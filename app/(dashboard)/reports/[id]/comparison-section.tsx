@@ -1,12 +1,12 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendingUp, TrendingDown, Minus, GitCompare } from "lucide-react";
-import { useInView } from "@/hooks/use-in-view";
+import type { ReactNode } from "react";
+import { Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { useFormattedCurrency } from "@/lib/currency-utils";
 import type { MoMComparison, Trend } from "@/lib/report-insights";
 import type { Report } from "@/lib/report-service";
 import { cn } from "@/lib/utils";
+import { ReportSection } from "./report-section";
 
 interface ComparisonSectionProps {
   comparison: MoMComparison;
@@ -14,16 +14,20 @@ interface ComparisonSectionProps {
   previousReport: Report;
 }
 
-function TrendIcon({ trend, className }: { trend: Trend; className?: string }) {
-  if (trend === "up") return <TrendingUp className={cn("h-4 w-4 text-red-500", className)} />;
-  if (trend === "down") return <TrendingDown className={cn("h-4 w-4 text-green-500", className)} />;
-  return <Minus className={cn("h-4 w-4 text-muted-foreground", className)} />;
+function TrendIcon({ trend }: { trend: Trend }) {
+  if (trend === "up") return <TrendingUp className="size-4 shrink-0 text-destructive" />;
+  if (trend === "down") return <TrendingDown className="size-4 shrink-0 text-primary" />;
+  return <Minus className="size-4 shrink-0 text-muted-foreground" />;
 }
 
 function deltaColor(trend: Trend, inverted = false): string {
   if (trend === "flat") return "text-muted-foreground";
   const isGood = inverted ? trend === "up" : trend === "down";
-  return isGood ? "text-green-500" : "text-red-500";
+  return isGood ? "text-primary" : "text-destructive";
+}
+
+function shiftTrend(points: number): Trend {
+  return points > 1 ? "up" : points < -1 ? "down" : "flat";
 }
 
 export function ComparisonSection({
@@ -31,111 +35,92 @@ export function ComparisonSection({
   currentReport,
   previousReport,
 }: ComparisonSectionProps) {
-  const [ref, inView] = useInView<HTMLDivElement>();
   const formatCurrency = useFormattedCurrency();
-
-  const absTotal = Math.abs(comparison.totalDelta);
-  const absTotalPct = Math.abs(comparison.totalDeltaPct);
+  const { trend, totalDelta, totalDeltaPct } = comparison;
+  const sign = trend === "up" ? "+" : trend === "down" ? "−" : "";
 
   return (
-    <Card ref={ref} className={cn("transition-all duration-500", inView ? "reveal-up" : "opacity-0")}>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base flex items-center gap-2">
-          <GitCompare className="h-4 w-4 text-muted-foreground" />
-          vs {previousReport.monthLabel}
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">
-          Month-over-month comparison
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-5">
-        {/* Total delta */}
-        <div className="flex items-center justify-between p-4 rounded-xl bg-muted/50">
-          <div>
-            <p className="text-xs text-muted-foreground mb-1">Total Spend Change</p>
-            <div className="flex items-center gap-2">
-              <TrendIcon trend={comparison.trend} className="h-5 w-5" />
-              <span className={cn("text-2xl font-black", deltaColor(comparison.trend))}>
-                {comparison.trend === "flat" ? "—" : (comparison.trend === "up" ? "+" : "−")}{absTotalPct.toFixed(1)}%
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {comparison.trend === "up" ? "+" : comparison.trend === "down" ? "−" : ""}
-              {comparison.trend !== "flat" && formatCurrency(absTotal)} {comparison.trend === "up" ? "more" : comparison.trend === "down" ? "less" : "similar"} than {previousReport.monthLabel}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-muted-foreground">{previousReport.monthLabel}</p>
-            <p className="font-semibold">{formatCurrency(previousReport.summary.totalSpent)}</p>
-            <p className="text-xs text-muted-foreground mt-1">{currentReport.monthLabel}</p>
-            <p className="font-bold">{formatCurrency(currentReport.summary.totalSpent)}</p>
-          </div>
-        </div>
+    <ReportSection
+      title={`vs ${previousReport.monthLabel}`}
+      description="Month-over-month comparison"
+    >
+      <dl className="grid grid-cols-2 gap-4 border-b pb-4 md:grid-cols-4">
+        <Stat label="Total spend change">
+          <dd className={cn("daily-numeric text-2xl", deltaColor(trend))}>
+            {trend === "flat" ? "—" : `${sign}${Math.abs(totalDeltaPct).toFixed(1)}%`}
+          </dd>
+          <dd className="text-xs text-muted-foreground">
+            {trend === "flat"
+              ? "Similar spend"
+              : `${formatCurrency(Math.abs(totalDelta))} ${trend === "up" ? "more" : "less"}`}
+          </dd>
+        </Stat>
+        <Stat label={previousReport.monthLabel}>
+          <dd className="daily-numeric text-2xl">
+            {formatCurrency(previousReport.summary.totalSpent)}
+          </dd>
+          <dd className="text-xs text-muted-foreground">
+            {currentReport.monthLabel}: {formatCurrency(currentReport.summary.totalSpent)}
+          </dd>
+        </Stat>
+        <ShiftStat label="Needs %" points={comparison.needsDeltaPct} inverted />
+        <ShiftStat label="Wants %" points={comparison.wantsDeltaPct} />
+      </dl>
 
-        {/* Needs/Wants shift */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="p-3 rounded-xl border space-y-1">
-            <p className="text-xs text-muted-foreground">Needs %</p>
-            <div className="flex items-center gap-1.5">
-              <TrendIcon
-                trend={comparison.needsDeltaPct > 1 ? "up" : comparison.needsDeltaPct < -1 ? "down" : "flat"}
-                className="h-4 w-4"
-              />
-              <span className={cn("font-bold", comparison.needsDeltaPct > 1 ? "text-green-500" : comparison.needsDeltaPct < -1 ? "text-red-500" : "text-muted-foreground")}>
-                {comparison.needsDeltaPct > 0 ? "+" : ""}{comparison.needsDeltaPct.toFixed(1)}pp
+      <h3 className="mt-4 text-sm font-bold">Category trends</h3>
+      <ul className="divide-y">
+        {comparison.categoryTrends.map((item) => (
+          <li key={item.category} className="flex items-center gap-2.5 py-2.5 text-sm">
+            <TrendIcon trend={item.trend} />
+            <span className="truncate">{item.category}</span>
+            {item.trend === "new" && (
+              <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-accent-foreground">
+                NEW
               </span>
-            </div>
-            <p className="text-xs text-muted-foreground">vs prev month</p>
-          </div>
-          <div className="p-3 rounded-xl border space-y-1">
-            <p className="text-xs text-muted-foreground">Wants %</p>
-            <div className="flex items-center gap-1.5">
-              <TrendIcon
-                trend={comparison.wantsDeltaPct > 1 ? "up" : comparison.wantsDeltaPct < -1 ? "down" : "flat"}
-                className="h-4 w-4"
-              />
-              <span className={cn("font-bold", comparison.wantsDeltaPct > 1 ? "text-red-500" : comparison.wantsDeltaPct < -1 ? "text-green-500" : "text-muted-foreground")}>
-                {comparison.wantsDeltaPct > 0 ? "+" : ""}{comparison.wantsDeltaPct.toFixed(1)}pp
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">vs prev month</p>
-          </div>
-        </div>
+            )}
+            <small className="ml-auto shrink-0 text-muted-foreground">
+              {item.previousAmount > 0 ? formatCurrency(item.previousAmount) : "—"}
+            </small>
+            <b className="daily-numeric shrink-0">{formatCurrency(item.currentAmount)}</b>
+            <span className={cn("w-12 shrink-0 text-right text-xs font-bold", deltaColor(item.trend))}>
+              {item.trend !== "flat" && item.trend !== "new" &&
+                `${item.deltaPct > 0 ? "+" : ""}${item.deltaPct.toFixed(0)}%`}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </ReportSection>
+  );
+}
 
-        {/* Category trends */}
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Category Trends
-          </p>
-          {comparison.categoryTrends.map((ct) => (
-            <div
-              key={ct.category}
-              className="flex items-center justify-between text-sm py-1.5 border-b last:border-0"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <TrendIcon trend={ct.trend} />
-                <span className="font-medium truncate">{ct.category}</span>
-                {ct.trend === "new" && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary shrink-0">
-                    NEW
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-muted-foreground text-xs">
-                  {ct.previousAmount > 0 ? formatCurrency(ct.previousAmount) : "—"}
-                </span>
-                <span className="font-semibold">{formatCurrency(ct.currentAmount)}</span>
-                {ct.trend !== "flat" && ct.trend !== "new" && (
-                  <span className={cn("text-xs font-semibold w-14 text-right", deltaColor(ct.trend))}>
-                    {ct.deltaPct > 0 ? "+" : ""}{ct.deltaPct.toFixed(0)}%
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+function Stat({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      {children}
+    </div>
+  );
+}
+
+function ShiftStat({
+  label,
+  points,
+  inverted,
+}: {
+  label: string;
+  points: number;
+  inverted?: boolean;
+}) {
+  const trend = shiftTrend(points);
+
+  return (
+    <Stat label={label}>
+      <dd className={cn("daily-numeric flex items-center gap-1.5 text-2xl", deltaColor(trend, inverted))}>
+        <TrendIcon trend={trend} />
+        {points > 0 ? "+" : ""}
+        {points.toFixed(1)}pp
+      </dd>
+      <dd className="text-xs text-muted-foreground">vs prev month</dd>
+    </Stat>
   );
 }

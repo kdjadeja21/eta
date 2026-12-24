@@ -115,9 +115,8 @@ function paint(scene: HTMLDivElement, { t, arc, auto }: SkyFrame) {
   scene.style.backgroundColor = `rgb(${sky.join(",")})`;
   scene.dataset.painted = "";
 
-  const shell = scene.closest<HTMLElement>(".daily-theme");
   const setShell = (name: string, value: string) =>
-    shell?.style.setProperty(`--daily-${name}`, value);
+    document.body.style.setProperty(`--daily-${name}`, value);
   const percent = (value: number) => `${(100 * value).toFixed(2)}%`;
   setShell("shade", (1 - smooth(t, 0.5, 0.79)).toFixed(3));
   setShell(
@@ -178,10 +177,9 @@ export function SkyLandscape({
 
   useEffect(() => {
     const scene = sceneRef.current;
-    const shell = scene?.closest<HTMLElement>(".daily-theme");
-    if (!scene || !shell || skyTarget === null) return;
+    if (!scene || skyTarget === null) return;
 
-    const tone = (toneRef.current ??= createToneController(shell));
+    const tone = (toneRef.current ??= createToneController(document.body));
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
 

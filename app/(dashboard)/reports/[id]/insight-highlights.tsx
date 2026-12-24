@@ -1,42 +1,38 @@
-"use client";
-
-import { useInView } from "@/hooks/use-in-view";
+import { useFormattedCurrency } from "@/lib/currency-utils";
 import type { Highlight } from "@/lib/report-insights";
-import { cn } from "@/lib/utils";
+import type { ReportSummary } from "@/lib/report-service";
+import { ReportSection } from "./report-section";
 
 interface InsightHighlightsProps {
   highlights: Highlight[];
+  summary: ReportSummary;
 }
 
-export function InsightHighlights({ highlights }: InsightHighlightsProps) {
-  const [ref, inView] = useInView<HTMLDivElement>();
+export function InsightHighlights({ highlights, summary }: InsightHighlightsProps) {
+  const formatCurrency = useFormattedCurrency();
 
   return (
-    <div ref={ref}>
-      <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-3">
-        Month Highlights
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {highlights.map((h, i) => (
-          <div
-            key={i}
-            className={cn(
-              "flex items-center gap-2 px-3 py-2 rounded-xl border bg-card text-sm font-medium shadow-sm",
-              "transition-all duration-300",
-              inView ? "reveal-up opacity-100" : "opacity-0 translate-y-4",
-              i === 0 && "stagger-1",
-              i === 1 && "stagger-2",
-              i === 2 && "stagger-3",
-              i === 3 && "stagger-4",
-              i === 4 && "stagger-5",
-              i >= 5 && "stagger-6"
-            )}
-          >
-            <span className="text-base leading-none">{h.emoji}</span>
-            <span className="text-foreground/90">{h.text}</span>
-          </div>
-        ))}
-      </div>
+    <div className="border-b">
+      <ReportSection
+        title="Month highlights"
+        action={
+          <p className="text-sm text-muted-foreground">
+            Largest expense{" "}
+            <b className="daily-numeric text-xl text-foreground">
+              {formatCurrency(summary.largestExpense)}
+            </b>
+          </p>
+        }
+      >
+        <ul className="grid gap-x-10 gap-y-3 md:grid-cols-2">
+          {highlights.map((highlight) => (
+            <li key={highlight.text} className="flex items-start gap-3 text-sm">
+              <span aria-hidden>{highlight.emoji}</span>
+              <span className="min-w-0 break-words">{highlight.text}</span>
+            </li>
+          ))}
+        </ul>
+      </ReportSection>
     </div>
   );
 }

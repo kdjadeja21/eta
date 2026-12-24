@@ -1,10 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { format } from "date-fns";
-import { FileBarChart2, ArrowRight, Sparkles, Calendar, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  FileBarChart2,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { PageHero } from "@/components/sky/page-hero";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -26,7 +33,6 @@ import { reportService, type Report } from "@/lib/report-service";
 import { useFormattedCurrency } from "@/lib/currency-utils";
 import { buildReportMonthOptions } from "@/lib/report-month-utils";
 import { GenerateReportProgress } from "./generate-report-progress";
-import Link from "next/link";
 
 interface ReportsContentProps {
   userId: string;
@@ -83,7 +89,7 @@ export function ReportsContent({ userId }: ReportsContentProps) {
   };
 
   return (
-    <div className="container mx-auto p-4 space-y-8">
+    <>
       {isGenerating && (
         <GenerateReportProgress
           month={selectedMonth}
@@ -92,169 +98,138 @@ export function ReportsContent({ userId }: ReportsContentProps) {
         />
       )}
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-3">
-          <FileBarChart2 className="h-8 w-8 text-primary" />
-          <div>
-            <h1 className="text-3xl font-bold">Monthly Reports</h1>
-            <p className="text-muted-foreground text-sm mt-0.5">
-              AI-powered insights into your monthly spending
-            </p>
-          </div>
-        </div>
-      </div>
+      <PageHero>
+        <h1 className="daily-display text-4xl md:text-6xl">Monthly reports</h1>
+        <p className="mt-1 text-sm md:text-base">
+          AI-powered insights into your monthly spending
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+            <SelectTrigger
+              aria-label="Report month"
+              className="daily-step w-52 cursor-pointer rounded-full border-transparent font-bold shadow-none data-[size=default]:h-11"
+            >
+              <Calendar className="size-4 text-current" aria-hidden />
+              <SelectValue placeholder="Select month" />
+            </SelectTrigger>
+            <SelectContent>
+              {monthOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-      <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-background">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="h-5 w-5 text-primary" />
-            Generate New Report
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Select a completed month and generate a full analysis. Expenses
-            without a category will be automatically classified by AI in one
-            batch call. Reports are cached — regenerating the same month
-            instantly returns the existing report.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-            <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-              <SelectTrigger className="w-full sm:w-52">
-                <Calendar className="h-4 w-4 mr-2 text-muted-foreground" />
-                <SelectValue placeholder="Select month" />
-              </SelectTrigger>
-              <SelectContent>
-                {monthOptions.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            {alreadyGenerated ? (
+          {alreadyGenerated ? (
+            <Button
+              asChild
+              className="h-11 rounded-full px-6 font-bold [text-shadow:none]"
+            >
               <Link href={`/reports/${alreadyGenerated.id}`}>
-                <Button variant="outline" className="cursor-pointer gap-2">
-                  View Existing Report
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+                View report
+                <ArrowRight className="size-4" aria-hidden />
               </Link>
-            ) : (
-              <Button
-                onClick={handleGenerate}
-                disabled={isGenerating}
-                className="cursor-pointer gap-2"
-              >
-                <Sparkles className="h-4 w-4" />
-                Generate Report
-              </Button>
-            )}
-          </div>
-          {alreadyGenerated && (
-            <p className="text-xs text-muted-foreground">
-              A report for{" "}
-              <span className="font-medium">
-                {monthOptions.find((o) => o.value === selectedMonth)?.label}
-              </span>{" "}
-              was already generated on{" "}
-              {format(alreadyGenerated.generatedAt, "MMM dd, yyyy 'at' h:mm a")}
-              .
-            </p>
+            </Button>
+          ) : (
+            <Button
+              onClick={handleGenerate}
+              disabled={isGenerating}
+              className="h-11 cursor-pointer rounded-full px-6 font-bold [text-shadow:none]"
+            >
+              <Sparkles className="size-4" aria-hidden />
+              Generate report
+            </Button>
           )}
-        </CardContent>
-      </Card>
+        </div>
+        {alreadyGenerated && (
+          <p className="mt-2 text-[13px]">
+            Generated on{" "}
+            {format(alreadyGenerated.generatedAt, "MMM dd, yyyy 'at' h:mm a")}
+          </p>
+        )}
+      </PageHero>
 
-      <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Previous Reports</h2>
+      <div className="daily-wrap pt-4 pb-6 md:pt-8 md:pb-16">
+        <div className="flex flex-col gap-1 border-b pb-3 md:flex-row md:items-end md:justify-between md:gap-8">
+          <h2 className="daily-display shrink-0 text-2xl md:text-3xl">
+            Previous reports
+          </h2>
+          <p className="max-w-xl text-[13px] text-muted-foreground md:text-right">
+            Expenses without a category are classified by AI when a report is
+            generated. Reports are cached, so the same month opens instantly.
+          </p>
+        </div>
+
         {isLoadingReports ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="divide-y" aria-label="Loading reports">
             {Array.from({ length: 3 }).map((_, i) => (
-              <Card key={i} className="animate-pulse">
-                <CardContent className="p-5 h-28" />
-              </Card>
+              <div key={i} className="py-4">
+                <div className="h-10 animate-pulse rounded-xl bg-muted" />
+              </div>
             ))}
           </div>
         ) : pastReports.length === 0 ? (
-          <Card className="border-dashed">
-            <CardContent className="flex flex-col items-center justify-center py-12 gap-3 text-center">
-              <FileBarChart2 className="h-10 w-10 text-muted-foreground/40" />
-              <p className="text-muted-foreground">No reports yet.</p>
-              <p className="text-sm text-muted-foreground/70">
-                Generate your first report above to get AI-powered spending
-                insights.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {pastReports.map((report) => (
-              <Card
-                key={report.id}
-                className="hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full group"
-              >
-                <CardContent className="p-5 space-y-3">
-                  <div className="flex items-start justify-between">
-                    <Link href={`/reports/${report.id}`} className="flex-1 min-w-0">
-                      <p className="font-semibold">{report.monthLabel}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Generated {format(report.generatedAt, "MMM dd, yyyy")}
-                      </p>
-                    </Link>
-                    <div className="flex items-center gap-1 ml-2 shrink-0">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          setDeleteTarget(report);
-                        }}
-                        aria-label="Delete report"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Link href={`/reports/${report.id}`}>
-                        <ArrowRight className="h-4 w-4 text-muted-foreground mt-0.5" />
-                      </Link>
-                    </div>
-                  </div>
-                  <Link href={`/reports/${report.id}`} className="block">
-                    <div className="flex justify-between text-sm pt-1 border-t">
-                      <div>
-                        <p className="text-muted-foreground text-xs">Total Spent</p>
-                        <p className="font-semibold">
-                          {formatCurrency(report.summary.totalSpent)}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-muted-foreground text-xs">Transactions</p>
-                        <p className="font-semibold">
-                          {report.summary.transactionCount}
-                        </p>
-                      </div>
-                    </div>
-                    {report.summary.topCategories?.[0] && (
-                      <p className="text-xs text-muted-foreground mt-2">
-                        Top:{" "}
-                        <span className="text-foreground font-medium">
-                          {report.summary.topCategories[0].category}
-                        </span>{" "}
-                        ({formatCurrency(report.summary.topCategories[0].amount)})
-                      </p>
-                    )}
-                  </Link>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="flex flex-col items-center gap-2 py-14 text-center text-muted-foreground">
+            <FileBarChart2 className="size-8" aria-hidden />
+            <p className="font-bold text-foreground">No reports yet</p>
+            <p className="text-sm">
+              Generate your first report above to get AI-powered spending
+              insights.
+            </p>
           </div>
+        ) : (
+          <ul className="divide-y">
+            {pastReports.map((report) => {
+              const top = report.summary.topCategories?.[0];
+              const count = report.summary.transactionCount;
+
+              return (
+                <li key={report.id} className="group flex items-center gap-1">
+                  <Link
+                    href={`/reports/${report.id}`}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-4 py-4 transition-colors hover:text-primary"
+                  >
+                    <span className="min-w-0">
+                      <span className="daily-display block text-lg md:text-xl">
+                        {report.monthLabel}
+                      </span>
+                      <span className="block truncate text-[13px] text-muted-foreground">
+                        {top
+                          ? `Top: ${top.category} (${formatCurrency(top.amount)})`
+                          : `Generated ${format(report.generatedAt, "MMM dd, yyyy")}`}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="daily-numeric block text-lg md:text-xl">
+                        {formatCurrency(report.summary.totalSpent)}
+                      </span>
+                      <span className="block text-[13px] text-muted-foreground">
+                        {count} transaction{count === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setDeleteTarget(report)}
+                    aria-label={`Delete ${report.monthLabel} report`}
+                    className="cursor-pointer rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
+                  >
+                    <Trash2 className="size-4" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 
-      {/* Delete confirmation dialog */}
       <AlertDialog
         open={!!deleteTarget}
-        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -281,6 +256,6 @@ export function ReportsContent({ userId }: ReportsContentProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

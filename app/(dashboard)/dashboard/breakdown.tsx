@@ -10,22 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
+import { CHART_COLORS } from "@/lib/chart-theme";
 import { useFormattedCurrency } from "@/lib/currency-utils";
 import { cn } from "@/lib/utils";
 import { FACETS, facetLabel, groupTotals, type FacetKey } from "./dashboard-data";
 import { ChartPlaceholder } from "./trend-chart";
-
-const COLORS = [
-  "var(--chart-teal)",
-  "var(--chart-amber)",
-  "#89a2da",
-  "#b495d5",
-  "#d87e70",
-  "#84af64",
-  "#5fabc3",
-  "#c0895a",
-  "#888da4",
-];
 
 export function Breakdown({
   expenses,
@@ -124,7 +113,7 @@ export function Breakdown({
                         cy="100"
                         r="85"
                         pathLength="100"
-                        stroke={COLORS[i % COLORS.length]}
+                        stroke={CHART_COLORS[i % CHART_COLORS.length]}
                         style={{
                           strokeDasharray: `${percent - gap} ${100 - percent + gap}`,
                           strokeDashoffset: -start - gap / 2,
@@ -174,7 +163,7 @@ export function Breakdown({
                   >
                     <span
                       className="size-2.5 rounded-full"
-                      style={{ background: COLORS[i % COLORS.length] }}
+                      style={{ background: CHART_COLORS[i % CHART_COLORS.length] }}
                     />
                     <span className="truncate">{facetLabel(group, value)}</span>
                     <small className="text-muted-foreground">

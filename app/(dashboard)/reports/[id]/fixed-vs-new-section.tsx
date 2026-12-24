@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Plus, Repeat } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { expenseService } from "@/lib/expense-service";
 import { getMonthDateRange } from "@/lib/report-month-utils";
 import {
@@ -15,22 +14,21 @@ import {
   type FixedVsNewInsight,
 } from "@/lib/report-insights";
 import { useFormattedCurrency } from "@/lib/currency-utils";
-import { useInView } from "@/hooks/use-in-view";
 import { cn } from "@/lib/utils";
+import { ReportSection, ToggleGroup } from "./report-section";
 
 interface FixedVsNewSectionProps {
   userId: string;
   reportMonth: string;
 }
 
-const MODES: { id: ExpenseMatchMode; label: string }[] = [
-  { id: "description", label: "Description" },
-  { id: "category", label: "Category" },
+const MODES: { value: ExpenseMatchMode; label: string }[] = [
+  { value: "description", label: "Description" },
+  { value: "category", label: "Category" },
 ];
 
 export function FixedVsNewSection({ userId, reportMonth }: FixedVsNewSectionProps) {
   const formatCurrency = useFormattedCurrency();
-  const [ref, inView] = useInView<HTMLDivElement>();
   const [mode, setMode] = useState<ExpenseMatchMode>("description");
   const [expenses, setExpenses] = useState<BaselineExpense[] | null>(null);
   const [error, setError] = useState(false);
@@ -78,45 +76,23 @@ export function FixedVsNewSection({ userId, reportMonth }: FixedVsNewSectionProp
   );
 
   return (
-    <Card ref={ref} className={cn("transition-all duration-500", inView ? "reveal-up" : "opacity-0")}>
-      <CardHeader className="pb-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Repeat className="h-4 w-4 text-muted-foreground" />
-              Fixed vs new
-            </CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">
-              {mode === "description"
-                ? "Matched by description across the last 3 months"
-                : "Matched by category across the last 3 months"}
-            </p>
-          </div>
-          <div role="tablist" aria-label="Group expenses by" className="inline-flex rounded-lg border bg-muted/50 p-0.5 self-start">
-            {MODES.map((option) => {
-              const selected = mode === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setMode(option.id)}
-                  className={cn(
-                    "cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-                    selected
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
+    <div className="border-b">
+      <ReportSection
+        title="Fixed vs new"
+        description={
+          mode === "description"
+            ? "Matched by description across the last 3 months"
+            : "Matched by category across the last 3 months"
+        }
+        action={
+          <ToggleGroup
+            label="Group expenses by"
+            options={MODES}
+            value={mode}
+            onChange={setMode}
+          />
+        }
+      >
         {error && (
           <p className="text-sm text-muted-foreground">Could not load earlier expenses for this comparison.</p>
         )}
@@ -124,8 +100,8 @@ export function FixedVsNewSection({ userId, reportMonth }: FixedVsNewSectionProp
         {!error && insight && (
           <InsightBody insight={insight} formatCurrency={formatCurrency} />
         )}
-      </CardContent>
-    </Card>
+      </ReportSection>
+    </div>
   );
 }
 
@@ -168,7 +144,7 @@ function InsightBody({
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2 md:gap-12">
         <ItemColumn
           title="Fixed expenses"
           empty="Nothing from earlier months showed up again."
@@ -204,9 +180,9 @@ function SummaryTile({
   tone: "fixed" | "new";
 }) {
   return (
-    <div className="rounded-xl border bg-muted/40 p-3">
+    <div className="rounded-2xl bg-muted p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={cn("mt-1 text-xl font-bold tabular-nums", tone === "new" ? "text-amber-600 dark:text-amber-400" : "text-foreground")}>
+      <p className={cn("daily-numeric mt-1 text-2xl", tone === "new" ? "text-[var(--chart-amber)]" : "text-foreground")}>
         {formatCurrency(amount)}
       </p>
       <p className="text-xs text-muted-foreground mt-0.5">{detail}</p>
@@ -230,21 +206,21 @@ function ItemColumn({
   tone: "fixed" | "new";
 }) {
   return (
-    <div className="rounded-xl border">
-      <div className="flex items-center gap-2 border-b px-3 py-2">
+    <div className="min-w-0">
+      <div className="flex items-center gap-2 border-b py-2">
         {tone === "fixed" ? (
           <Repeat className="h-3.5 w-3.5 text-muted-foreground" />
         ) : (
-          <Plus className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+          <Plus className="h-3.5 w-3.5 text-[var(--chart-amber)]" />
         )}
-        <p className="text-sm font-medium">{title}</p>
+        <h3 className="text-sm font-bold">{title}</h3>
       </div>
       {items.length === 0 ? (
-        <p className="px-3 py-4 text-sm text-muted-foreground">{empty}</p>
+        <p className="py-4 text-sm text-muted-foreground">{empty}</p>
       ) : (
         <ul className="max-h-80 divide-y overflow-y-auto">
           {items.map((item) => (
-            <li key={item.key || item.label} className="px-3 py-2.5">
+            <li key={item.key || item.label} className="py-2.5 pr-2">
               <div className="flex items-start justify-between gap-3">
                 <p className="text-sm font-medium leading-snug">{item.label}</p>
                 <p className="shrink-0 text-sm font-semibold tabular-nums">{formatCurrency(item.currentAmount)}</p>
@@ -297,7 +273,7 @@ function ItemMeta({
       {" · "}
       usually {formatCurrency(usual)}
       {change && (
-        <span className={pct > 0 ? "text-red-500" : "text-green-600 dark:text-green-500"}>
+        <span className={pct > 0 ? "text-destructive" : "text-primary"}>
           {" · "}
           {change}
         </span>
