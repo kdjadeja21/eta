@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSkyTheme, type SkyTarget } from "@/components/sky-theme";
 import { HORIZON_PHASE } from "@/lib/sky-phase";
-import { cn } from "@/lib/utils";
 import { createToneController, smooth } from "./tone";
 import styles from "./landscape.module.css";
 
@@ -13,26 +12,63 @@ const SETTLE_DURATION_MS = 900;
 // The surface fade starts half its length before the sun reaches the ridge.
 const TONE_LEAD = 460 / DURATION_MS;
 
-const ABOVE_PEAKS =
-  "M0 0H2172V460L1840 375 1754 374 1715 347 1682 345 1652 338 1634 347 1626 333 1611 330 1596 322 1585 333 1567 339 1556 335 1543 341 1534 340 1519 349 1502 347 1491 344 1485 354 1473 354 1464 346 1458 345 1447 336 1438 334 1427 324 1420 326 1409 334 1403 333 1391 342 1382 345 1374 353 1363 353 1354 350 1341 359 1294 350 1180 387 900 450 0 595Z";
-const WATERLINE = "M1140 519H1558L1501 582 1372 608 1160 632Z";
+// The skyline of the painting, right to left, in its 2172 x 724 viewBox.
+const RIDGE = [
+  [2172, 125], [1900, 132], [1770, 143], [1650, 111], [1540, 134],
+  [1430, 174], [1344, 160], [1255, 187], [1152, 167], [1095, 174],
+  [1010, 200], [916, 236], [815, 255], [720, 278], [0, 415],
+];
+// Reaches past the top and sides so the sun's glow is only cut off by the ridge.
+const ABOVE_PEAKS = `M-724 -724H2896V${RIDGE[0][1]}H2172L${RIDGE.slice(1).flat().join(" ")}H-724Z`;
 
-const SUN_GLINTS = Array.from({ length: 34 }, (_, i) => {
-  const rx = 4 + Math.abs(Math.sin(2.18 * i)) * 25;
+/** The path of the sun and moon, fitted to the current size of the header. */
+type Orbit = { center: number; radius: number; crest: number };
+
+const DEFAULT_ORBIT: Orbit = { center: 1060, radius: 560, crest: 92 };
+
+function skyline(x: number) {
+  for (let i = 1; i < RIDGE.length; i++) {
+    const [ax, ay] = RIDGE[i - 1];
+    const [bx, by] = RIDGE[i];
+    if (x >= bx) return ay + ((by - ay) * (ax - x)) / (ax - bx);
+  }
+  return RIDGE[RIDGE.length - 1][1];
+}
+
+/** Keeps the path clear of the header text however the painting is cropped. */
+function measureOrbit(scene: Element, light: Element): Orbit | null {
+  const header = scene.getBoundingClientRect();
+  const art = light.getBoundingClientRect();
+  if (!art.width || !art.height) return null;
+
+  const radius = (2172 * 0.1875 * header.width) / art.width;
+  const safeStart =
+    header.width <= 530
+      ? 0.24
+      : header.width <= 740
+        ? 0.34
+        : header.width <= 900
+          ? 0.465
+          : 0.46;
+  const first =
+    ((header.width * safeStart - (art.left - header.left)) * 2172) / art.width;
   return {
-    cx: (Math.sin(11 * i) * (10 + i * 0.84) - rx / 2).toFixed(2),
-    cy: (i * 2.2 - 24).toFixed(2),
-    rx: rx.toFixed(2),
-    ry: i % 3 === 0 ? 1.5 : 0.8,
+    center: Math.min(1650 - radius, Math.max(110 + radius, first + radius)),
+    radius,
+    crest: header.width <= 740 ? 84 : header.width <= 900 ? 80 : 94,
   };
-});
+}
 
-const MOON_GLINTS = Array.from({ length: 23 }, (_, i) => ({
-  cx: (Math.sin(i * 7.5) * (4 + i * 0.54)).toFixed(2),
-  cy: (i * 2.2).toFixed(2),
-  rx: (4 + 9 * Math.cos(i * 1.8) ** 2).toFixed(2),
-  opacity: (0.86 - i * 0.028).toFixed(3),
-}));
+/** A point on the path, from the left end (-1) over the apex to the right (1). */
+function orbitPoint(u: number, { center, radius, crest }: Orbit) {
+  // A level tangent at the apex joins the two different ridge heights.
+  const left = skyline(center - radius) - crest;
+  const right = skyline(center + radius) - crest;
+  return {
+    x: center + radius * u,
+    y: crest + u * u * (u < 0 ? left : right * (0.5 + 0.5 * u * u)),
+  };
+}
 
 function blend(from: number[], to: number[], t: number) {
   return from.map((value, i) => Math.round(value + (to[i] - value) * t));
@@ -41,7 +77,7 @@ function blend(from: number[], to: number[], t: number) {
 type SkyFrame = Pick<SkyTarget, "t" | "arc" | "auto">;
 
 /** Draws one frame of the sky. */
-function paint(scene: HTMLDivElement, { t, arc, auto }: SkyFrame) {
+function paint(scene: HTMLDivElement, { t, arc, auto }: SkyFrame, orbit: Orbit) {
   const find = <T extends Element>(part: string) =>
     scene.querySelector<T & ElementCSSInlineStyle>(`[data-part="${part}"]`);
   // Manual modes keep the sunset path; Auto moves along the day's arc.
@@ -53,37 +89,25 @@ function paint(scene: HTMLDivElement, { t, arc, auto }: SkyFrame) {
   const dusk = smooth(t, 0.32, 0.655);
   const stars = smooth(t, 0.54, 0.97);
   const rise = smooth(t, 0.54, 1);
-  const height = Math.cos((arc * Math.PI) / 2);
-  const x = follow(1540 - 125 * travel, 1430 + 144 * arc);
-  const y = follow(
-    170 + 236 * (0.65 * travel + 0.35 * travel * travel),
-    177 +
-      111 * (1 - height) +
-      57 * smooth(t, 0.14, 0.49) +
-      100 * smooth(t, 0.49, 0.65),
-  );
-  const moonX = follow(1418 + 56 * rise, 1420 - 135 * arc);
-  const moonY = follow(
-    381 - 171 * rise - 20 * rise * (1 - rise),
-    361 - 79 * rise - 100 * height,
-  );
+  const solar = orbitPoint(arc, orbit);
+  const x = follow(1060 - 125 * travel, solar.x);
+  const y = follow(85 + 180 * travel, solar.y + 230 * smooth(t, 0.49, 0.65));
+  // Stays near the ridge while the night layer fades around twilight.
+  const lunar = orbitPoint(-Math.sin((arc * Math.PI) / 2), orbit);
+  const moonX = follow(969 + 56 * rise, lunar.x);
+  const moonY = follow(259 - 171 * rise, lunar.y);
 
   find("sun")?.setAttribute("transform", `translate(${x} ${y})`);
-  find("reflection")?.setAttribute("transform", `translate(${Math.min(1512, x - 28)} 544)`);
   find("moon")?.setAttribute("transform", `translate(${moonX} ${moonY})`);
-  find("haze")?.setAttribute("cx", String(x));
-  find("glints")?.setAttribute("transform", `translate(${Math.min(moonX, 1515)} 523)`);
+  const haze = find("haze");
+  haze?.setAttribute("cx", String(x));
+  haze?.setAttribute("cy", String(skyline(x)));
 
   const setOpacity = (part: string, value: number) => {
     const node = find(part);
     if (node) node.style.opacity = String(value);
   };
-  setOpacity("haze", 0.58 * warmth);
-  setOpacity(
-    "reflection",
-    (0.27 + 0.7 * warmth) * (1 - smooth(t, 0.44, 0.65)),
-  );
-  setOpacity("glints", 0.85 * smooth(rise, 0.2, 0.47));
+  setOpacity("haze", 0.45 * warmth);
   setOpacity("night", stars);
   setOpacity("evening", warmth);
   setOpacity("afterglow", dusk);
@@ -106,9 +130,9 @@ function paint(scene: HTMLDivElement, { t, arc, auto }: SkyFrame) {
     wash.style.opacity = String(tintAmount);
   }
 
-  const horizon = blend([200, 235, 255], [175, 134, 175], warmth * 0.78);
+  const horizon = blend([184, 230, 254], [175, 134, 175], warmth * 0.78);
   const sky = blend(
-    blend(blend(horizon, [14, 22, 60], dusk * 0.98), [3, 19, 41], stars),
+    blend(blend(horizon, [14, 22, 60], dusk * 0.98), [2, 33, 59], stars),
     tint,
     tintAmount,
   );
@@ -128,18 +152,14 @@ function paint(scene: HTMLDivElement, { t, arc, auto }: SkyFrame) {
   setShell("west", percent(late));
 }
 
-/** `overview` lowers the painting so the dashboard's insight line stays clear. */
-export function SkyLandscape({
-  variant = "daily",
-}: {
-  variant?: "daily" | "overview";
-}) {
+export function SkyLandscape() {
   const { skyTarget, previewMinute } = useSkyTheme();
   // Scrubbing a preview has to track the slider exactly.
   const instant = previewMinute !== null;
   const toneRef = useRef<ReturnType<typeof createToneController> | null>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<SkyFrame | null>(null);
+  const orbitRef = useRef(DEFAULT_ORBIT);
   const [preloaded, setPreloaded] = useState(false);
   useEffect(() => {
     const preload = () => setPreloaded(true);
@@ -156,16 +176,22 @@ export function SkyLandscape({
     const light = scene?.querySelector('[data-part="light"]');
     if (!scene || !light) return;
 
-    // Keeps the sun and moon round when the panorama is cropped unevenly.
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (!width) return;
+    const measure = () => {
+      const orbit = measureOrbit(scene, light);
+      if (!orbit) return;
+      orbitRef.current = orbit;
+      // Keeps the sun and moon round when the painting is stretched.
+      const { width, height } = light.getBoundingClientRect();
       scene
         .querySelectorAll("[data-round]")
         .forEach((node) =>
           node.setAttribute("transform", `scale(${(3 * height) / width} 1)`),
         );
-    });
+      if (frameRef.current) paint(scene, frameRef.current, orbit);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scene);
     observer.observe(light);
 
     return () => {
@@ -194,7 +220,7 @@ export function SkyLandscape({
 
     const draw = (next: SkyFrame, immediate = false) => {
       frameRef.current = next;
-      paint(scene, next);
+      paint(scene, next, orbitRef.current);
       tone.set(
         skyTarget.dark
           ? next.t >= HORIZON_PHASE - TONE_LEAD
@@ -251,145 +277,78 @@ export function SkyLandscape({
     };
   }, [skyTarget, instant]);
 
-  const showMoonCover = preloaded || skyTarget?.t === 1;
-
   return (
     <div
       ref={sceneRef}
-      className={cn(styles.scene, variant === "overview" && styles.overview)}
+      className={styles.scene}
       data-preloaded={preloaded ? "" : undefined}
       aria-hidden
     >
-      <div className={styles.panorama}>
-        <div className={styles.day} />
-        <div className={styles.evening} data-part="evening" />
-        <div className={styles.afterglow} data-part="afterglow" />
+      <div className={styles.day} />
+      <div className={styles.evening} data-part="evening" />
+      <div className={styles.afterglow} data-part="afterglow" />
+      <svg
+        className={styles.light}
+        data-part="light"
+        viewBox="0 0 2172 724"
+        preserveAspectRatio="none"
+      >
+        <defs>
+          <clipPath id="daily-above-peaks">
+            <path d={ABOVE_PEAKS} />
+          </clipPath>
+          <radialGradient id="daily-glow">
+            <stop stopColor="#fffbdc" />
+            <stop offset=".22" stopColor="#fff3b0" stopOpacity=".88" />
+            <stop offset=".5" stopColor="#ffd278" stopOpacity=".4" />
+            <stop offset="1" stopColor="#ffc866" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="daily-gold" x2="0" y2="1">
+            <stop stopColor="#fffefe" />
+            <stop offset=".72" stopColor="#fffbdc" />
+            <stop offset="1" stopColor="#fff5b2" />
+          </linearGradient>
+        </defs>
+        <g clipPath="url(#daily-above-peaks)">
+          <g data-part="sun">
+            <circle data-round r="230" fill="url(#daily-glow)" />
+            <circle data-round r="44" fill="url(#daily-gold)" />
+          </g>
+        </g>
+        <ellipse data-part="haze" rx="365" ry="92" fill="url(#daily-glow)" />
+      </svg>
+      <div className={styles.night} data-part="night">
+        <div className={styles.nightPainting} />
         <svg
-          className={styles.light}
-          data-part="light"
+          className={styles.moonLayer}
           viewBox="0 0 2172 724"
           preserveAspectRatio="none"
         >
           <defs>
-            <clipPath id="daily-above-peaks">
-              <path d={ABOVE_PEAKS} />
-            </clipPath>
-            <clipPath id="daily-waterline">
-              <path d={WATERLINE} />
-            </clipPath>
-            <radialGradient id="daily-glow">
-              <stop stopColor="#fffbdc" />
-              <stop offset=".22" stopColor="#fff3b0" stopOpacity=".88" />
-              <stop offset=".5" stopColor="#ffd278" stopOpacity=".4" />
-              <stop offset="1" stopColor="#ffc866" stopOpacity="0" />
+            <radialGradient id="daily-pearl">
+              <stop stopColor="#fff1b5" stopOpacity=".42" />
+              <stop offset=".4" stopColor="#ffe4a6" stopOpacity=".16" />
+              <stop offset="1" stopColor="#89bdff" stopOpacity="0" />
             </radialGradient>
-            <linearGradient id="daily-gold" x2="0" y2="1">
-              <stop stopColor="#fffefe" />
-              <stop offset=".72" stopColor="#fffbdc" />
-              <stop offset="1" stopColor="#fff5b2" />
+            <linearGradient id="daily-ivory" x2="0" y2="1">
+              <stop stopColor="#fffef2" />
+              <stop offset="1" stopColor="#ffdb92" />
             </linearGradient>
-            <radialGradient id="daily-lake-glow">
-              <stop stopColor="#ffeca3" stopOpacity=".86" />
-              <stop offset="1" stopColor="#ffbc48" stopOpacity="0" />
-            </radialGradient>
           </defs>
           <g clipPath="url(#daily-above-peaks)">
-            <g data-part="sun">
-              <circle data-round r="230" fill="url(#daily-glow)" />
-              <circle data-round r="54" fill="url(#daily-gold)" />
-            </g>
-          </g>
-          <ellipse
-            data-part="haze"
-            cx="1440"
-            cy="343"
-            rx="365"
-            ry="92"
-            fill="url(#daily-glow)"
-          />
-          <g clipPath="url(#daily-waterline)">
-            <g data-part="reflection">
-              <ellipse rx="160" ry="108" fill="url(#daily-lake-glow)" />
-              <g fill="#fff7c7" opacity=".9">
-                {SUN_GLINTS.map((glint) => (
-                  <ellipse key={glint.cy} {...glint} />
-                ))}
+            <g data-part="moon">
+              <g data-round>
+                <circle r="106" fill="url(#daily-pearl)" />
+                <path
+                  d="M14 -32 A35 35 0 1 1 -29 20 A35 35 0 0 0 14 -32Z"
+                  fill="url(#daily-ivory)"
+                />
               </g>
             </g>
           </g>
         </svg>
-        <div className={styles.night} data-part="night">
-          <div className={styles.nightPainting} />
-          <svg
-            className={styles.moonLayer}
-            viewBox="0 0 2172 724"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <radialGradient id="daily-feather">
-                <stop offset=".54" stopColor="white" />
-                <stop offset="1" stopColor="white" stopOpacity="0" />
-              </radialGradient>
-              <mask
-                id="daily-plain-sky"
-                maskUnits="userSpaceOnUse"
-                x="1280"
-                y="180"
-                width="164"
-                height="156"
-              >
-                <ellipse
-                  cx="1364"
-                  cy="260"
-                  rx="78"
-                  ry="73"
-                  fill="url(#daily-feather)"
-                />
-              </mask>
-              <radialGradient id="daily-pearl">
-                <stop stopColor="#fff1b5" stopOpacity=".42" />
-                <stop offset=".4" stopColor="#ffe4a6" stopOpacity=".16" />
-                <stop offset="1" stopColor="#89bdff" stopOpacity="0" />
-              </radialGradient>
-              <linearGradient id="daily-ivory" x2="0" y2="1">
-                <stop stopColor="#fffef2" />
-                <stop offset="1" stopColor="#ffdb92" />
-              </linearGradient>
-            </defs>
-            {/* Neighbouring sky conceals the crescent painted into the artwork. */}
-            {showMoonCover && (
-              <g mask="url(#daily-plain-sky)">
-                <image
-                  href="/daily-view/night.webp"
-                  x="-148"
-                  width="2172"
-                  height="724"
-                />
-              </g>
-            )}
-            <g clipPath="url(#daily-above-peaks)">
-              <g data-part="moon">
-                <g data-round>
-                  <circle r="106" fill="url(#daily-pearl)" />
-                  <path
-                    d="M14 -32 A35 35 0 1 1 -29 20 A35 35 0 0 0 14 -32Z"
-                    fill="url(#daily-ivory)"
-                  />
-                </g>
-              </g>
-            </g>
-            <g clipPath="url(#daily-waterline)">
-              <g data-part="glints">
-                <ellipse rx="70" ry="56" fill="url(#daily-pearl)" />
-                {MOON_GLINTS.map((glint) => (
-                  <ellipse key={glint.cy} {...glint} ry=".85" fill="#ffe9b8" />
-                ))}
-              </g>
-            </g>
-          </svg>
-        </div>
-        <div className={styles.wash} data-part="wash" />
       </div>
+      <div className={styles.wash} data-part="wash" />
     </div>
   );
 }

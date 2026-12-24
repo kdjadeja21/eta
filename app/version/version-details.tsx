@@ -56,7 +56,7 @@ export function VersionDetails({
   return (
     <>
       <section className="daily-on-sky daily-hero relative isolate flex min-h-0 flex-1 flex-col">
-        <SkyLandscape variant="overview" />
+        <SkyLandscape />
         <div className="daily-shade" aria-hidden />
         <div className="daily-wrap pt-1">
           <h1 className="daily-display text-2xl md:text-4xl [@media(max-height:420px)]:text-xl">

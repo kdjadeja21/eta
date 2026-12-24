@@ -56,7 +56,7 @@ export function DashboardHero({
 
   return (
     <section className="daily-on-sky daily-hero relative isolate flex min-h-[clamp(285px,36svh,380px)] flex-col max-[741px]:min-h-[clamp(285px,36svh,355px)]">
-      <SkyLandscape variant="overview" />
+      <SkyLandscape />
       <div className="daily-shade" aria-hidden />
       <div className="daily-wrap my-auto pb-7 md:pb-8 max-[741px]:my-0 max-[741px]:pb-0">
         <div className="flex items-center gap-2.5 max-[741px]:h-[clamp(34px,4.65svh,44px)] [@media(max-width:740px)_and_(max-height:720px)]:h-[33px]">
