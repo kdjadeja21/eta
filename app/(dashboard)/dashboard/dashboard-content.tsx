@@ -3,39 +3,19 @@
 import {
   useState,
   useEffect,
-  useMemo,
   useCallback,
   useOptimistic,
   startTransition,
 } from "react";
 import type { DateRange } from "react-day-picker";
-import { DateRangePicker } from "@/components/date-range-picker";
-import { StatsCards } from "./stats-cards";
+import { addDays, differenceInCalendarDays, endOfDay, min, startOfDay, subDays } from "date-fns";
+import { toast } from "sonner";
+import { useUser } from "@clerk/nextjs";
+import { AmountPrivacyProvider } from "@/components/amount-privacy";
+import { useCurrency } from "@/components/currency-context";
 import { Button } from "@/components/ui/button";
-import { PlusIcon, RotateCcw } from "lucide-react";
-import { AddExpenseDialog } from "./add-expense-dialog";
-import {
-  expenseService,
-  type Expense,
-  ExpenseFormData,
-} from "@/lib/expense-service";
-import { formatDate, cn } from "@/lib/utils";
-import {
-  clearStoredDateRange,
-  getDefaultDateRange,
-  isDefaultDateRange,
-  loadStoredDateRange,
-  storeDateRange,
-} from "@/lib/dashboard-date-range-storage";
-import { DataTable } from "@/components/ui/data-table/data-table";
-import { ColumnDef } from "@tanstack/react-table";
-import { PencilIcon, TrashIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { set, uniq } from "lodash";
-import { AddCashDialog } from "./add-cash-dialog";
 import {
   AlertDialog,
-  AlertDialogTrigger,
   AlertDialogContent,
   AlertDialogHeader,
   AlertDialogFooter,
@@ -46,161 +26,54 @@ import {
   showSuccessToast,
   showErrorToast,
   showDeleteToast,
-  showWarningToast,
-  showInfoToast,
   showLoadingToast,
 } from "@/components/ui/toast";
-import { toast } from "sonner";
-import AreaChart from "@/components/ui/area-chart";
-import { Card } from "@/components/ui/card";
-import { BulkUploadDialog } from "./bulk-upload-dialog";
-import { ExpensePieChart } from "./widgets/expense-pie-chart";
-import { ExpenseType, formatExpenseType } from "@/lib/types";
-import { useUser } from "@clerk/nextjs";
-import { useFormattedCurrency } from "@/lib/currency-utils";
+import { formatCurrencyAmount } from "@/lib/currency-utils";
 import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { useRegisterMobileAddExpense } from "../mobile-add-expense";
-import { PendingSyncIcon } from "@/components/pending-sync-icon";
+  expenseService,
+  type Expense,
+  ExpenseFormData,
+} from "@/lib/expense-service";
+import { exportToCSV, exportToExcel, exportToPDF, formatDate } from "@/lib/utils";
+import {
+  clearStoredDateRange,
+  getDefaultDateRange,
+  isDefaultDateRange,
+  loadStoredDateRange,
+  storeDateRange,
+} from "@/lib/dashboard-date-range-storage";
 import {
   createPendingExpense,
   reduceOptimisticExpenses,
   type OptimisticExpense,
 } from "@/hooks/use-optimistic-expenses";
-
-// Extend the TableMeta type to include onEdit and onDelete
-interface CustomTableMeta {
-  onEdit?: (expense: Expense) => void;
-  onDelete?: (id: string) => void;
-  fullName: string;
-  dateRange: DateRange;
-  formatCurrency?: (amount: number) => string;
-}
-
-declare module "@tanstack/react-table" {
-  interface TableMeta<TData> extends CustomTableMeta {}
-}
-
-const getTypeColor = (type: ExpenseType) => {
-  switch (type) {
-    case ExpenseType.Need:
-      return "bg-green-500 hover:bg-green-600";
-    case ExpenseType.Want:
-      return "bg-blue-500 hover:bg-blue-600";
-    case ExpenseType.NotSure:
-      return "bg-yellow-500 hover:bg-yellow-600";
-    default:
-      return "bg-gray-500 hover:bg-gray-600";
-  }
-};
-
-export type ExpenseColumn = ColumnDef<OptimisticExpense>;
-
-export const columns: ExpenseColumn[] = [
-  {
-    accessorKey: "date",
-    header: "Date",
-    cell: ({ row }: { row: { original: OptimisticExpense } }) =>
-      formatDate(row.original.date, "MMM dd, yyyy"),
-  },
-  {
-    accessorKey: "amount",
-    header: "Amount",
-    cell: ({ row, table }: { row: { original: OptimisticExpense }; table: any }) =>
-      table.options.meta?.formatCurrency?.(row.original.amount) ??
-      String(row.original.amount),
-  },
-  {
-    accessorKey: "description",
-    header: "Description",
-    cell: ({ row }: { row: { original: OptimisticExpense } }) => (
-      <div className="flex items-center gap-2">
-        <span className="truncate">{row.original.description}</span>
-        {row.original.pending ? <PendingSyncIcon /> : null}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "paidBy",
-    header: "Payment Method",
-  },
-  {
-    accessorKey: "category",
-    header: "Category",
-  },
-  {
-    accessorKey: "subcategory",
-    header: "Sub Category",
-  },
-  {
-    accessorKey: "tags",
-    header: "Tags",
-    cell: ({ row }: { row: { original: OptimisticExpense } }) => (
-      <div className="flex flex-wrap gap-1">
-        {row.original.tags &&
-          row.original.tags.map((tag: string) => (
-            <Badge key={tag} variant="outline" className="text-xs">
-              {tag}
-            </Badge>
-          ))}
-      </div>
-    ),
-  },
-  {
-    accessorKey: "type",
-    header: "Type",
-    cell: ({ row }: { row: { original: OptimisticExpense } }) => (
-      <Badge
-        className={cn(
-          "text-white dark:text-black",
-          getTypeColor(row.original.type)
-        )}
-      >
-        {formatExpenseType(row.original.type)}
-      </Badge>
-    ),
-  },
-  {
-    id: "actions",
-    header: "Actions",
-    cell: ({ row, table }: { row: { original: OptimisticExpense }; table: any }) => (
-      <div className="flex gap-2">
-        <Button
-          className="cursor-pointer"
-          size="icon"
-          variant="ghost"
-          disabled={row.original.pending}
-          onClick={() => table.options.meta?.onEdit?.(row.original)}
-          aria-label="Edit"
-        >
-          <PencilIcon className="w-4 h-4" />
-        </Button>
-        <Button
-          className="cursor-pointer"
-          size="icon"
-          variant="ghost"
-          disabled={row.original.pending}
-          onClick={() => table.options.meta?.onDelete?.(row.original.id)}
-          aria-label="Delete"
-        >
-          <TrashIcon className="w-4 h-4" />
-        </Button>
-      </div>
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-];
-
-const isValidType = (v: string): v is ExpenseType =>
-  Object.values(ExpenseType).includes(v as ExpenseType);
+import { useRegisterMobileAddExpense } from "../mobile-add-expense";
+import { AddCashDialog } from "./add-cash-dialog";
+import { AddExpenseDialog } from "./add-expense-dialog";
+import { Breakdown } from "./breakdown";
+import { BulkUploadDialog } from "./bulk-upload-dialog";
+import {
+  EMPTY_FILTERS,
+  filterExpenses,
+  periodEnd,
+  type FacetKey,
+  type Filters,
+} from "./dashboard-data";
+import { DashboardHero } from "./dashboard-hero";
+import { DateRangeDialog } from "./date-range-dialog";
+import { Transactions, type StatementFormat } from "./transactions";
+import { TrendChart } from "./trend-chart";
 
 export function DashboardContent({ userId }: { userId: string }) {
-  const formatCurrency = useFormattedCurrency();
+  return (
+    <AmountPrivacyProvider>
+      <Dashboard userId={userId} />
+    </AmountPrivacyProvider>
+  );
+}
+
+function Dashboard({ userId }: { userId: string }) {
+  const { currency } = useCurrency();
   const [dateRange, setDateRange] = useState<DateRange>(getDefaultDateRange);
   const [isDateRangeReady, setIsDateRangeReady] = useState(false);
   const [hasStoredDateRange, setHasStoredDateRange] = useState(false);
@@ -214,17 +87,14 @@ export function DashboardContent({ userId }: { userId: string }) {
   const [isAddExpenseOpen, setIsAddExpenseOpen] = useState(false);
   const [isAddCashOpen, setIsAddCashOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-  const [filters, setFilters] = useState<Record<string, string>>({});
+  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [deleteExpenseId, setDeleteExpenseId] = useState<string | null>(null);
   const [bulkDeleteExpenseIds, setBulkDeleteExpenseIds] = useState<string[]>(
     []
   );
-  const [totalExpenses, setTotalExpenses] = useState(0);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [bulkDeleteResetKey, setBulkDeleteResetKey] = useState(0);
+  const [isDateDialogOpen, setIsDateDialogOpen] = useState(false);
   const openAddExpense = useCallback(() => {
     setEditingExpense(null);
     setIsAddExpenseOpen(true);
@@ -234,6 +104,11 @@ export function DashboardContent({ userId }: { userId: string }) {
   const service = expenseService;
   const { user } = useUser();
   const fullName = user?.fullName || "";
+
+  // Ranges cover whole days, so the last day keeps its later expenses.
+  const from = startOfDay(dateRange.from ?? new Date());
+  const to = endOfDay(dateRange.to ?? from);
+  const isInPeriod = (date: Date) => date >= from && date <= to;
 
   useEffect(() => {
     const storedDateRange = loadStoredDateRange(userId);
@@ -272,45 +147,86 @@ export function DashboardContent({ userId }: { userId: string }) {
     clearStoredDateRange(userId);
     setHasStoredDateRange(false);
     setDateRange(getDefaultDateRange());
+    setFilters(EMPTY_FILTERS);
   };
 
   useEffect(() => {
-    if (!isDateRangeReady) {
+    if (!isDateRangeReady || !dateRange.from) {
       return;
     }
 
+    let isStale = false;
+    const start = startOfDay(dateRange.from);
+    const end = endOfDay(dateRange.to ?? dateRange.from);
+
     const fetchExpenses = async () => {
-      setRefreshKey((prev) => prev + 1);
       setIsLoading(true);
       try {
-        if (dateRange?.from && dateRange?.to) {
-          const data = await service.getExpenses(
-            userId,
-            dateRange.from,
-            dateRange.to
-          );
-          setExpenses(data);
-        } else {
-          const data = await service.getExpenses(userId);
-          setExpenses(data);
-        }
+        const data = await service.getExpenses(userId, start, end);
+        if (!isStale) setExpenses(data);
       } catch (error) {
-        showErrorToast("Error fetching expenses");
+        console.error("Error fetching expenses:", error);
+        if (!isStale) showErrorToast("Error fetching expenses");
       } finally {
-        setIsLoading(false);
+        if (!isStale) setIsLoading(false);
       }
     };
 
     fetchExpenses();
+    return () => {
+      isStale = true;
+    };
   }, [userId, dateRange, service, isDateRangeReady]);
+
+  const selectRange = (nextFrom: Date, nextTo: Date) => {
+    setDateRange({ from: nextFrom, to: nextTo });
+    setFilters(EMPTY_FILTERS);
+  };
+
+  const periodDays = differenceInCalendarDays(to, from) + 1;
+  const goToPreviousPeriod = () =>
+    selectRange(subDays(from, periodDays), subDays(from, 1));
+  const goToNextPeriod = () =>
+    selectRange(
+      addDays(from, periodDays),
+      min([addDays(to, periodDays), endOfDay(new Date())]),
+    );
+
+  const selectFacet = (key: FacetKey, value: string) => {
+    setFilters({ ...EMPTY_FILTERS, facets: { [key]: [value] } });
+    document
+      .getElementById("transactions")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleDownload = (format: StatementFormat, data: Expense[]) => {
+    const fileName = `statements_${formatDate(from, "yyyy-MM-dd")}_to_${formatDate(to, "yyyy-MM-dd")}`;
+    // Statements carry real amounts even while they are hidden on screen.
+    const statement = {
+      data,
+      fullName,
+      dateRange: { from, to },
+      formatCurrency: (amount: number) =>
+        formatCurrencyAmount(amount, currency),
+    };
+
+    switch (format) {
+      case "csv":
+        return exportToCSV({ data, fileName: `${fileName}.csv` });
+      case "excel":
+        return exportToExcel({ ...statement, fileName: `${fileName}.xlsx` });
+      case "pdf":
+        return exportToPDF({ ...statement, fileName: `${fileName}.pdf` });
+      default: {
+        const exhaustive: never = format;
+        return exhaustive;
+      }
+    }
+  };
 
   const handleAddExpense = (data: ExpenseFormData) => {
     const pendingExpense = createPendingExpense(data);
-    const isInRange =
-      !dateRange.from ||
-      !dateRange.to ||
-      (pendingExpense.date >= dateRange.from &&
-        pendingExpense.date <= dateRange.to);
+    const isInRange = isInPeriod(pendingExpense.date);
 
     startTransition(async () => {
       if (isInRange) {
@@ -322,7 +238,6 @@ export function DashboardContent({ userId }: { userId: string }) {
         if (isInRange) {
           setExpenses((prev) => [savedExpense, ...prev]);
         }
-        setRefreshKey((prev) => prev + 1);
       } catch (error) {
         console.error("Error adding expense:", error);
         showErrorToast("Error adding expense");
@@ -336,10 +251,11 @@ export function DashboardContent({ userId }: { userId: string }) {
       try {
         await service.updateExpense(id, expense);
         setExpenses((prev) =>
-          prev.map((e) => (e.id === id ? { ...e, ...expense } : e))
+          prev
+            .map((e) => (e.id === id ? { ...e, ...expense } : e))
+            .filter((e) => isInPeriod(e.date)),
         );
         showSuccessToast("Expense updated successfully");
-        setRefreshKey((prev) => prev + 1);
       } catch (error) {
         console.error("Error updating expense:", error);
         showErrorToast("Error updating expense");
@@ -357,14 +273,10 @@ export function DashboardContent({ userId }: { userId: string }) {
         data.map((expense) => service.addExpense(userId, expense))
       );
       showSuccessToast("Bulk records added successfully.");
-      const inRangeExpenses = savedExpenses.filter((expense) => {
-        if (!dateRange.from || !dateRange.to) return true;
-        return (
-          expense.date >= dateRange.from && expense.date <= dateRange.to
-        );
-      });
+      const inRangeExpenses = savedExpenses.filter((expense) =>
+        isInPeriod(expense.date),
+      );
       setExpenses((prev) => [...inRangeExpenses, ...prev]);
-      setRefreshKey((prev) => prev + 1);
     } catch (error) {
       console.log("Error adding bulk records:", error);
       showErrorToast("Error adding bulk records.");
@@ -373,132 +285,6 @@ export function DashboardContent({ userId }: { userId: string }) {
         toast.dismiss(loadingToast);
       }
     }
-  };
-
-  const amountBounds = useMemo(() => {
-    if (optimisticExpenses.length === 0) {
-      return { min: 0, max: 0 };
-    }
-
-    const amounts = optimisticExpenses.map((expense) => expense.amount);
-    return {
-      min: Math.min(...amounts),
-      max: Math.max(...amounts),
-    };
-  }, [optimisticExpenses]);
-
-  const filterOptions = [
-    {
-      columnKey: "paidBy",
-      label: "Payment Method",
-      options: uniq(optimisticExpenses.map((e) => e.paidBy)).filter(
-        (v): v is string => typeof v === "string"
-      ),
-    },
-    {
-      columnKey: "category",
-      label: "Category",
-      options: uniq(optimisticExpenses.map((e) => e.category)).filter(
-        (v): v is string => typeof v === "string"
-      ),
-    },
-    {
-      columnKey: "subcategory",
-      label: "Sub Category",
-      options: uniq(optimisticExpenses.map((e) => e.subcategory)).filter(
-        (v): v is string => typeof v === "string"
-      ),
-    },
-    {
-      columnKey: "tags",
-      label: "Tags",
-      options: uniq(optimisticExpenses.flatMap((e) => e.tags)).filter(
-        (v): v is string => typeof v === "string"
-      ),
-    },
-    {
-      columnKey: "type",
-      label: "Type",
-      options: uniq(optimisticExpenses.map((e) => e.type)).filter((v): v is ExpenseType =>
-        isValidType(v)
-      ),
-    },
-    {
-      columnKey: "amount",
-      label: "Amount Range",
-      type: "range" as const,
-      rangeMin: amountBounds.min,
-      rangeMax: amountBounds.max,
-    },
-  ];
-
-  const filteredExpenses = useMemo(() => {
-    return optimisticExpenses.filter((expense) => {
-      const matchesFilters = Object.entries(filters).every(([key, value]) => {
-        if (key === "amount") {
-          const [minValue, maxValue] = value.split(",");
-          const min = minValue ? Number(minValue) : undefined;
-          const max = maxValue ? Number(maxValue) : undefined;
-
-          if (min !== undefined && !Number.isNaN(min) && expense.amount < min) {
-            return false;
-          }
-
-          if (max !== undefined && !Number.isNaN(max) && expense.amount > max) {
-            return false;
-          }
-
-          return true;
-        }
-
-        const field = expense[key as keyof Expense];
-        const selectedValues = value.split(",");
-        if (Array.isArray(field)) {
-          return selectedValues.some((val) => field.includes(val));
-        }
-        return selectedValues.includes(String(field));
-      });
-
-      const matchesSearch = searchQuery
-        ? expense.description?.toLowerCase().includes(searchQuery.toLowerCase())
-        : true;
-
-      return matchesFilters && matchesSearch;
-    });
-  }, [optimisticExpenses, filters, searchQuery]);
-
-  useEffect(() => {
-    const total = optimisticExpenses.reduce(
-      (sum, expense) => sum + expense.amount,
-      0,
-    );
-    setTotalExpenses(total);
-  }, [optimisticExpenses]);
-
-  const cashWithdrawals = optimisticExpenses
-    .filter((e) => e.category === "Cash Withdrawal")
-    .reduce((sum, e) => sum + e.amount, 0);
-
-  const cashExpenses = optimisticExpenses
-    .filter((e) => e.paidBy === "Cash")
-    .reduce((sum, e) => sum + e.amount, 0);
-
-  const onHandCash = cashWithdrawals - cashExpenses;
-
-  // Define meta for table options
-  const tableMeta = {
-    onEdit: (expense: Expense) => {
-      setEditingExpense(expense); // Set the selected expense for editing
-      setIsAddExpenseOpen(true); // Open the AddExpenseDialog
-    },
-    onDelete: (id: string) => {
-      setBulkDeleteExpenseIds([]);
-      setDeleteExpenseId(id); // Set the ID of the expense to delete
-      setIsDeleteDialogOpen(true); // Open the delete confirmation dialog
-    },
-    fullName,
-    dateRange,
-    formatCurrency,
   };
 
   const pendingDeleteIds =
@@ -536,10 +322,6 @@ export function DashboardContent({ userId }: { userId: string }) {
             : `${idsToDelete.length} expense records deleted successfully`
         );
         setExpenses((prev) => prev.filter((e) => !idsToDelete.includes(e.id)));
-        setRefreshKey((prev) => prev + 1);
-        if (bulk) {
-          setBulkDeleteResetKey((prev) => prev + 1);
-        }
       } catch (error) {
         showErrorToast(
           idsToDelete.length === 1
@@ -581,150 +363,80 @@ export function DashboardContent({ userId }: { userId: string }) {
       ? `Delete ${pendingDeleteCount} expenses`
       : "Delete";
 
-  // Remove the useEffect for chart data and replace with useMemo
-  const chartData = useMemo(() => {
-    const groupedData = filteredExpenses.reduce((acc, expense) => {
-      const date = formatDate(expense.date, "yyyy-MM-dd");
-      acc[date] = (acc[date] || 0) + expense.amount;
-      return acc;
-    }, {} as Record<string, number>);
-
-    const data = Object.entries(groupedData).map(([name, value]) => ({
-      name,
-      value,
-    }));
-
-    return data.sort((a, b) => a.name.localeCompare(b.name));
-  }, [filteredExpenses]);
-
   return (
-    <div className="container mx-auto p-4 space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
-          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
-            <DateRangePicker
-              dateRange={dateRange}
-              onDateRangeChange={(range) => range && setDateRange(range)}
-              className="min-w-0 flex-1 cursor-pointer sm:flex-none"
-            />
-            {hasStoredDateRange ? (
-              <Button
-                type="button"
-                variant="outline"
-                aria-label="Reset date range"
-                title="Reset to this month"
-                className="h-9 w-9 shrink-0 cursor-pointer px-0 hover:bg-accent hover:text-accent-foreground sm:w-auto sm:px-3"
-                onClick={handleResetDateRange}
-              >
-                <RotateCcw className="h-4 w-4" />
-                <span className="hidden sm:inline">Reset</span>
-              </Button>
-            ) : null}
+    <>
+      <DashboardHero
+        expenses={optimisticExpenses}
+        from={from}
+        to={to}
+        isLoading={isLoading}
+        canReset={hasStoredDateRange}
+        canGoNext={to < endOfDay(new Date())}
+        onPickDates={() => setIsDateDialogOpen(true)}
+        onPrev={goToPreviousPeriod}
+        onNext={goToNextPeriod}
+        onReset={handleResetDateRange}
+      />
+
+      <div className="daily-wrap pt-4 pb-6 md:pt-8 md:pb-16">
+        {isLoading ? (
+          <div className="h-64 animate-pulse rounded-2xl bg-muted" />
+        ) : (
+          <div className="grid gap-4 border-b pb-4 md:grid-cols-[57%_43%] md:gap-0 md:pb-8">
+            <div className="min-w-0 md:pr-6 lg:pr-12">
+              <TrendChart
+                expenses={filterExpenses(optimisticExpenses, filters)}
+                from={from}
+                to={periodEnd(optimisticExpenses, from, to)}
+              />
+            </div>
+            <div className="min-w-0 max-md:border-t max-md:pt-4 md:border-l md:pl-6 lg:pl-12">
+              <Breakdown expenses={optimisticExpenses} onSelect={selectFacet} />
+            </div>
           </div>
-          <div className="grid w-full grid-cols-2 gap-4 sm:flex sm:w-auto">
-            <Button
-              className="w-full cursor-pointer sm:w-auto"
-              onClick={openAddExpense}
-              aria-label="Add Expense"
-            >
-              <PlusIcon className="mr-2 h-4 w-4" />
-              <span className="sm:hidden">Add</span>
-              <span className="hidden sm:inline">Add Expense</span>
-            </Button>
-            <Button
-              className="w-full cursor-pointer sm:w-auto"
-              onClick={() => setIsBulkUploadOpen(true)}
-              aria-label="Upload Bulk Records"
-            >
-              <PlusIcon className="mr-2 h-4 w-4" />
-              <span className="sm:hidden">Upload</span>
-              <span className="hidden sm:inline">Upload Bulk Records</span>
-            </Button>
-          </div>
-          <AddCashDialog
-            open={isAddCashOpen}
-            onOpenChange={setIsAddCashOpen}
-            onCashAdded={() => {
-              showSuccessToast("Cash added successfully");
+        )}
+
+        <div id="transactions">
+          <Transactions
+            expenses={optimisticExpenses}
+            filters={filters}
+            onFiltersChange={setFilters}
+            isLoading={isLoading}
+            onAdd={openAddExpense}
+            onImport={() => setIsBulkUploadOpen(true)}
+            onEdit={(expense) => {
+              setEditingExpense(expense);
+              setIsAddExpenseOpen(true);
             }}
-            onClose={() => setIsAddCashOpen(false)}
+            onDelete={(expense) => {
+              setBulkDeleteExpenseIds([]);
+              setDeleteExpenseId(expense.id);
+              setIsDeleteDialogOpen(true);
+            }}
+            onBulkDelete={handleBulkDeleteRequest}
+            onDownload={handleDownload}
           />
         </div>
       </div>
 
-      <StatsCards
-        totalExpenses={totalExpenses}
-        onHandCash={onHandCash}
-        expenses={expenses}
-        userId={userId}
-        dateRange={dateRange}
-        refreshKey={refreshKey}
+      <DateRangeDialog
+        open={isDateDialogOpen}
+        onOpenChange={setIsDateDialogOpen}
+        from={from}
+        to={to}
+        onApply={(nextFrom, nextTo) => {
+          selectRange(nextFrom, nextTo);
+          setIsDateDialogOpen(false);
+        }}
       />
 
-      {/* Mobile View with Accordion */}
-      <div className="md:hidden">
-        <Accordion type="multiple" className="w-full">
-          <AccordionItem value="daily-expenses">
-            <AccordionTrigger>
-              <div className="flex flex-row items-center justify-between w-full">
-                <span className="font-semibold text-lg">Daily Expenses</span>
-                <span className="text-xs text-muted-foreground ml-2">
-                  tap to show/hide
-                </span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <AreaChart data={chartData} />
-            </AccordionContent>
-          </AccordionItem>
-          <AccordionItem value="expense-distribution">
-            <AccordionTrigger>
-              <div className="flex flex-row items-center justify-between w-full">
-                <span className="font-semibold text-lg">
-                  Expense Distribution
-                </span>
-                <span className="text-xs text-muted-foreground ml-2">
-                  tap to show/hide
-                </span>
-              </div>
-            </AccordionTrigger>
-            <AccordionContent>
-              <ExpensePieChart
-                userId={userId}
-                dateRange={dateRange}
-                refreshKey={refreshKey}
-              />
-            </AccordionContent>
-          </AccordionItem>
-        </Accordion>
-      </div>
-
-      {/* Desktop View with Grid */}
-      <div className="hidden md:grid gap-4 md:grid-cols-2">
-        <Card>
-          <h2 className="text-xl font-bold m-4">Daily Expenses</h2>
-          <AreaChart data={chartData} />
-        </Card>
-
-        <ExpensePieChart
-          userId={userId}
-          dateRange={dateRange}
-          refreshKey={refreshKey}
-        />
-      </div>
-
-      <DataTable
-        columns={columns}
-        data={filteredExpenses}
-        searchKey="description"
-        pageSize={10}
-        filters={filterOptions}
-        onFilterChange={setFilters}
-        onBulkDelete={handleBulkDeleteRequest}
-        bulkDeleteResetKey={bulkDeleteResetKey}
-        loading={isLoading}
-        meta={tableMeta}
+      <AddCashDialog
+        open={isAddCashOpen}
+        onOpenChange={setIsAddCashOpen}
+        onCashAdded={() => {
+          showSuccessToast("Cash added successfully");
+        }}
+        onClose={() => setIsAddCashOpen(false)}
       />
 
       <AddExpenseDialog
@@ -780,6 +492,6 @@ export function DashboardContent({ userId }: { userId: string }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }

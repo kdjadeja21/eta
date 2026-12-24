@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
 import { Check, Moon, Sun, type LucideProps } from "lucide-react";
+import { isSkyRoute } from "@/app/(dashboard)/sky-routes";
 import { useSkyTheme, type ThemeMode } from "@/components/sky-theme";
 import { Button } from "@/components/ui/button";
 import {
@@ -54,7 +56,7 @@ function formatTime(time: string) {
 }
 
 export function ModeToggle() {
-  const { mode } = useSkyTheme();
+  const { mode, previewMinute } = useSkyTheme();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("modes");
   const current = MODES.find((item) => item.mode === mode);
@@ -80,7 +82,13 @@ export function ModeToggle() {
           <CurrentIcon className="h-[1.2rem] w-[1.2rem]" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent
+        className="sm:max-w-sm"
+        // The preview slider takes focus, so don't hand it back to the trigger.
+        onCloseAutoFocus={(event) => {
+          if (previewMinute !== null) event.preventDefault();
+        }}
+      >
         <ThemeView view={view} setView={setView} close={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
@@ -117,8 +125,17 @@ function ModeList({
   setView: (view: View) => void;
   close: () => void;
 }) {
-  const { mode, schedule, place, chooseMode } = useSkyTheme();
+  const { mode, schedule, place, chooseMode, clock, setPreviewMinute } =
+    useSkyTheme();
   const [rise, set] = schedule;
+  const canPreview = isSkyRoute(usePathname());
+  const PeriodIcon = clock?.day ? Sun : Moon;
+
+  const preview = () => {
+    const now = new Date();
+    setPreviewMinute(now.getHours() * 60 + now.getMinutes());
+    close();
+  };
 
   return (
     <>
@@ -126,8 +143,8 @@ function ModeList({
         <DialogTitle>Theme</DialogTitle>
         <DialogDescription>
           {place
-            ? "Auto follows the sun at your saved location."
-            : `Auto follows your device clock. Sunrise is set to ${formatTime(rise)} and sunset to ${formatTime(set)}.`}
+            ? "Auto follows daylight at your saved location."
+            : `Auto follows your device clock from sunrise at ${formatTime(rise)} to sunset at ${formatTime(set)} and through the night.`}
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-1">
@@ -151,7 +168,24 @@ function ModeList({
           </button>
         ))}
       </div>
-      <div className="flex gap-6 border-t pt-3">
+      {clock && (
+        <p className="flex items-center gap-2.5 font-bold">
+          <PeriodIcon className="size-5" aria-hidden />
+          {clock.label}
+          <time className="ml-auto text-sm font-medium text-muted-foreground">
+            {clock.time.toLocaleTimeString([], {
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+          </time>
+        </p>
+      )}
+      <div className="flex flex-wrap gap-x-6 gap-y-1 border-t pt-3">
+        {canPreview && (
+          <Button variant="link" className="px-0" onClick={preview}>
+            Preview day
+          </Button>
+        )}
         <Button variant="link" className="px-0" onClick={() => setView("times")}>
           Set times
         </Button>

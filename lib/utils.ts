@@ -453,3 +453,39 @@ export async function exportToPDF({
   }
   doc.save(fileName);
 }
+
+function toCsvCell(value: unknown) {
+  // A leading quote stops spreadsheets from running a value as a formula.
+  const text = String(value ?? "").replace(/^\s*[=+@\-\t\r]/, "'$&");
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+/** Exports records as CSV that the bulk upload can read back. */
+export function exportToCSV({
+  data,
+  fileName = "records.csv",
+}: {
+  data: any[];
+  fileName?: string;
+}) {
+  const rows = data.map((row) =>
+    EXPORT_COLUMNS.map(({ key }) => {
+      const value = row[key];
+      if (key === "date") return formatDate(value, "yyyy-MM-dd");
+      if (key === "amount") return value;
+      return Array.isArray(value) ? value.join(", ") : value;
+    }),
+  );
+  const csv = [EXPORT_COLUMNS.map((col) => col.header), ...rows]
+    .map((row) => row.map(toCsvCell).join(","))
+    .join("\r\n");
+
+  const url = window.URL.createObjectURL(
+    new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  window.URL.revokeObjectURL(url);
+}

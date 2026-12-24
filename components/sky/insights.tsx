@@ -19,7 +19,7 @@ export interface InsightSlide {
 }
 
 /** Stacks the slides in one cell so the banner keeps its height while rotating. */
-export function DailyInsights({ slides }: { slides: InsightSlide[] }) {
+export function SkyInsights({ slides }: { slides: InsightSlide[] }) {
   const [index, setIndex] = useState(0);
   const boxRef = useRef<HTMLDivElement>(null);
   const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
