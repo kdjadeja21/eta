@@ -466,3 +466,7 @@ body:has(.daily-shell) [data-sonner-toaster] {
   font-weight: 700;
   letter-spacing: -0.025em;
 }
+
+[data-day-motion][data-day-stretching] * {
+  letter-spacing: inherit;
+}

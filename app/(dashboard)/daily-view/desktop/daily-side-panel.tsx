@@ -24,7 +24,7 @@ export function DailySidePanel({
   const showPaymentMethods = categories.length === 0 && paymentMethods.length > 0;
 
   return (
-    <aside className="hidden rounded-[20px] border p-6 md:block">
+    <aside data-day-motion className="hidden rounded-[20px] border p-6 md:block">
       <TypeMix
         types={types}
         totalSpent={totalSpent}
