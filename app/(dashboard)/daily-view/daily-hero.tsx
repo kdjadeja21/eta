@@ -112,15 +112,11 @@ export function DailyHero({
           </StepButton>
         </div>
 
-        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5 max-[741px]:mt-0">
+        <div data-day-motion className="mt-1 flex items-center gap-2.5 md:mt-1.5 max-[741px]:mt-0">
           {isLoading ? (
-            <div
-              data-day-motion
-              className="h-11 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64"
-            />
+            <div className="h-11 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64" />
           ) : (
             <h1
-              data-day-motion
               aria-label={`Total spent ${formatCurrency(totalSpent)}`}
               className="daily-numeric text-[length:min(clamp(2.5rem,5.95svh,3.7rem),calc(68vw/var(--digits)))] leading-[1.15] max-[741px]:leading-[1.1] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(6.1vw,9svh,calc(71vw/var(--digits)),6rem)] [@media(max-width:740px)_and_(max-height:720px)]:text-[length:min(2.35rem,calc(68vw/var(--digits)))]"
               style={{ "--digits": Math.max(digits, 3) } as CSSProperties}
