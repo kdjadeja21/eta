@@ -125,33 +125,35 @@ export function ExpenseList({
         </div>
       </div>
 
-      {isLoading ? (
-        <ExpenseListSkeleton />
-      ) : expenses.length === 0 ? (
-        <div className="flex flex-col items-center px-6 py-12 text-center text-muted-foreground">
-          <Leaf className="size-8" aria-hidden />
-          <p className="daily-display mt-3 text-lg text-foreground">
-            No expenses yet
-          </p>
-          <p className="mt-1 max-w-xs text-sm">
-            {isToday(selectedDate)
-              ? "Tap Add to record your first transaction for today."
-              : "No transactions were recorded on this day."}
-          </p>
-        </div>
-      ) : (
-        <div>
-          {sortedExpenses.map((expense, index) => (
-            <ExpenseListItem
-              key={expense.id}
-              expense={expense}
-              index={index}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          ))}
-        </div>
-      )}
+      <div data-day-motion>
+        {isLoading ? (
+          <ExpenseListSkeleton />
+        ) : expenses.length === 0 ? (
+          <div className="flex flex-col items-center px-6 py-12 text-center text-muted-foreground">
+            <Leaf className="size-8" aria-hidden />
+            <p className="daily-display mt-3 text-lg text-foreground">
+              No expenses yet
+            </p>
+            <p className="mt-1 max-w-xs text-sm">
+              {isToday(selectedDate)
+                ? "Tap Add to record your first transaction for today."
+                : "No transactions were recorded on this day."}
+            </p>
+          </div>
+        ) : (
+          <div>
+            {sortedExpenses.map((expense, index) => (
+              <ExpenseListItem
+                key={expense.id}
+                expense={expense}
+                index={index}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

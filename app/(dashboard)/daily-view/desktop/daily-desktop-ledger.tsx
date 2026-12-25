@@ -125,34 +125,36 @@ export function DailyDesktopLedger({
         </div>
       </div>
 
-      {isLoading ? (
-        <div className="mt-6 space-y-3">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div key={index} className="h-20 animate-pulse rounded-lg bg-muted" />
-          ))}
-        </div>
-      ) : expenses.length === 0 ? (
-        <div className="mt-16 flex flex-col items-center text-center text-muted-foreground">
-          <Leaf className="size-8" aria-hidden />
-          <p className="daily-display mt-3 text-lg text-foreground">
-            Nothing recorded
-          </p>
-          <p className="mt-1 max-w-xs text-sm">
-            Add an expense to start this day’s record.
-          </p>
-        </div>
-      ) : (
-        <ul className="mt-3 divide-y border-b">
-          {sortedExpenses.map((expense) => (
-            <LedgerRow
-              key={expense.id}
-              expense={expense}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          ))}
-        </ul>
-      )}
+      <div data-day-motion>
+        {isLoading ? (
+          <div className="mt-6 space-y-3">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div key={index} className="h-20 animate-pulse rounded-lg bg-muted" />
+            ))}
+          </div>
+        ) : expenses.length === 0 ? (
+          <div className="mt-16 flex flex-col items-center text-center text-muted-foreground">
+            <Leaf className="size-8" aria-hidden />
+            <p className="daily-display mt-3 text-lg text-foreground">
+              Nothing recorded
+            </p>
+            <p className="mt-1 max-w-xs text-sm">
+              Add an expense to start this day’s record.
+            </p>
+          </div>
+        ) : (
+          <ul className="mt-3 divide-y border-b">
+            {sortedExpenses.map((expense) => (
+              <LedgerRow
+                key={expense.id}
+                expense={expense}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   );
 }

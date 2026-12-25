@@ -346,10 +346,7 @@ export function DailyViewContent({
           swipeHandlers={swipeHandlers}
         />
 
-        <div
-          data-day-motion
-          className="daily-wrap pt-3 pb-4 md:grid md:items-start md:gap-12 md:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_320px]"
-        >
+        <div className="daily-wrap pt-3 pb-4 md:grid md:items-start md:gap-12 md:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="md:hidden">
             <ExpenseList
               expenses={optimisticExpenses}
