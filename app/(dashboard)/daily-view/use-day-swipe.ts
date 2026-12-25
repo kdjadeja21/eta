@@ -217,7 +217,15 @@ export function useDaySwipe(options: DaySwipeOptions) {
   };
 
   const afterTransition = (ms: number, gen: number, done: () => void) => {
+    const el = parts()[0];
+    const onEnd = (event: TransitionEvent) => {
+      if (!el || event.target !== el || event.propertyName !== "transform") {
+        return;
+      }
+      finish();
+    };
     const finish = () => {
+      el?.removeEventListener("transitionend", onEnd);
       if (motionGenRef.current !== gen) return;
       if (finishTimerRef.current !== null) {
         window.clearTimeout(finishTimerRef.current);
@@ -226,16 +234,10 @@ export function useDaySwipe(options: DaySwipeOptions) {
       done();
     };
     finishTimerRef.current = window.setTimeout(finish, ms + 40);
-    const el = parts()[0];
     if (!el) {
       finish();
       return;
     }
-    const onEnd = (event: TransitionEvent) => {
-      if (event.target !== el || event.propertyName !== "transform") return;
-      el.removeEventListener("transitionend", onEnd);
-      finish();
-    };
     el.addEventListener("transitionend", onEnd);
   };
 
@@ -251,7 +253,7 @@ export function useDaySwipe(options: DaySwipeOptions) {
     afterTransition(BOUNCE_MS, gen, resetMotion);
   };
 
-  const slideTo = (step: DayStep, velocity = 0) => {
+  const slideTo = (step: DayStep, _velocity = 0) => {
     flush();
     const { canGoNext, onPrev, onNext } = optionsRef.current;
     if (step === 1 && !canGoNext) {
