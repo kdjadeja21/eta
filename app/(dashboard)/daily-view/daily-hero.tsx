@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties, type PointerEvent } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -16,6 +16,8 @@ import { PrivacyToggle, StepButton } from "@/components/sky/hero-controls";
 import { SkyInsights, type InsightSlide } from "@/components/sky/insights";
 import { SkyLandscape } from "@/components/sky/landscape";
 import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
+
+const SWIPE_PX = 50;
 
 interface DailyHeroProps {
   selectedDate: Date;
@@ -72,8 +74,40 @@ export function DailyHero({
     ),
   });
 
+  const swipeRef = useRef<{ id: number; x: number; y: number } | null>(null);
+
+  const onPointerDown = (event: PointerEvent) => {
+    // A second finger means a pinch, not a swipe.
+    swipeRef.current = null;
+    if (!event.isPrimary || event.pointerType === "mouse") return;
+    if ((event.target as Element).closest('[aria-label="Spending insights"]')) {
+      return;
+    }
+    swipeRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    const start = swipeRef.current;
+    if (start?.id !== event.pointerId) return;
+    swipeRef.current = null;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) <= SWIPE_PX || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
+    if (dx > 0) onPrev();
+    else onNext();
+  };
+
   return (
-    <section className="daily-on-sky daily-hero relative isolate flex min-h-[clamp(270px,37svh,460px)] flex-col max-[741px]:min-h-[clamp(300px,38svh,390px)]">
+    <section
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => (swipeRef.current = null)}
+      className="daily-on-sky daily-hero relative isolate flex min-h-[clamp(270px,37svh,460px)] touch-pan-y touch-pinch-zoom flex-col max-[741px]:min-h-[clamp(300px,38svh,390px)]"
+    >
       <SkyLandscape />
       <div className="daily-shade" aria-hidden />
       <div
