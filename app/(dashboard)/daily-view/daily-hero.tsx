@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type CSSProperties, type PointerEvent } from "react";
+import type { CSSProperties } from "react";
 import {
   CalendarDays,
   ChevronLeft,
@@ -15,9 +15,8 @@ import { useFormattedCurrency } from "@/lib/currency-utils";
 import { PrivacyToggle, StepButton } from "@/components/sky/hero-controls";
 import { SkyInsights, type InsightSlide } from "@/components/sky/insights";
 import { SkyLandscape } from "@/components/sky/landscape";
+import type { DaySwipeHandlers } from "./use-day-swipe";
 import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
-
-const SWIPE_PX = 50;
 
 interface DailyHeroProps {
   selectedDate: Date;
@@ -29,6 +28,7 @@ interface DailyHeroProps {
   onPrev: () => void;
   onNext: () => void;
   onGoToToday: () => void;
+  swipeHandlers: DaySwipeHandlers;
 }
 
 function dateLabel(date: Date) {
@@ -48,6 +48,7 @@ export function DailyHero({
   onPrev,
   onNext,
   onGoToToday,
+  swipeHandlers,
 }: DailyHeroProps) {
   const formatCurrency = useFormattedCurrency();
   const { isHidden } = useAmountPrivacy();
@@ -74,38 +75,9 @@ export function DailyHero({
     ),
   });
 
-  const swipeRef = useRef<{ id: number; x: number; y: number } | null>(null);
-
-  const onPointerDown = (event: PointerEvent) => {
-    // A second finger means a pinch, not a swipe.
-    swipeRef.current = null;
-    if (!event.isPrimary || event.pointerType === "mouse") return;
-    if ((event.target as Element).closest('[aria-label="Spending insights"]')) {
-      return;
-    }
-    swipeRef.current = {
-      id: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
-  };
-
-  const onPointerUp = (event: PointerEvent) => {
-    const start = swipeRef.current;
-    if (start?.id !== event.pointerId) return;
-    swipeRef.current = null;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    if (Math.abs(dx) <= SWIPE_PX || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
-    if (dx > 0) onPrev();
-    else onNext();
-  };
-
   return (
     <section
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => (swipeRef.current = null)}
+      {...swipeHandlers}
       className="daily-on-sky daily-hero relative isolate flex min-h-[clamp(270px,37svh,460px)] touch-pan-y touch-pinch-zoom flex-col max-[741px]:min-h-[clamp(300px,38svh,390px)]"
     >
       <SkyLandscape />
@@ -115,7 +87,10 @@ export function DailyHero({
         className="daily-wrap my-auto pb-7 md:pb-8 max-[741px]:my-0 max-[741px]:pb-0"
       >
         <div className="flex items-center gap-1.5 whitespace-nowrap min-[360px]:gap-2 sm:gap-2.5 max-[741px]:h-[clamp(34px,4.65svh,44px)] [@media(max-width:740px)_and_(max-height:720px)]:h-[33px]">
-          <p className="mr-auto flex items-center gap-2 font-bold md:mr-2 md:text-[17px]">
+          <p
+            data-day-motion
+            className="mr-auto flex items-center gap-2 font-bold md:mr-2 md:text-[17px]"
+          >
             <CalendarDays className="size-[18px] shrink-0" aria-hidden />
             {dateLabel(selectedDate)}
           </p>
@@ -138,7 +113,10 @@ export function DailyHero({
           </StepButton>
         </div>
 
-        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5 max-[741px]:mt-0">
+        <div
+          data-day-motion
+          className="mt-1 flex items-center gap-2.5 md:mt-1.5 max-[741px]:mt-0"
+        >
           {isLoading ? (
             <div className="h-11 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64" />
           ) : (
@@ -155,7 +133,7 @@ export function DailyHero({
           <PrivacyToggle />
         </div>
 
-        <div className="mt-1 min-h-6 md:mt-2">
+        <div data-day-motion className="mt-1 min-h-6 md:mt-2">
           {isHidden ? (
             <p className="text-sm md:text-base">Total spent</p>
           ) : (

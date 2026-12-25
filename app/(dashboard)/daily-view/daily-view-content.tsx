@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useOptimistic,
+  useRef,
   useState,
 } from "react";
 import {
@@ -49,6 +50,7 @@ const AddExpenseDialog = dynamic(
 import { AmountPrivacyProvider } from "@/components/amount-privacy";
 import { DailyHero } from "./daily-hero";
 import { ExpenseList } from "./expense-list";
+import { useDaySwipe } from "./use-day-swipe";
 import { DailyDesktopLedger } from "./desktop/daily-desktop-ledger";
 import { DailySidePanel } from "./desktop/daily-side-panel";
 import { useRegisterMobileAddExpense } from "../mobile-add-expense";
@@ -141,7 +143,9 @@ export function DailyViewContent({
   const today = new Date();
   const canGoNext = !isSameDay(selectedDate, today);
 
+  const fetchIdRef = useRef(0);
   const fetchDayData = useCallback(async () => {
+    const fetchId = ++fetchIdRef.current;
     setIsLoading(true);
     try {
       const dayStart = startOfDay(selectedDate);
@@ -172,13 +176,14 @@ export function DailyViewContent({
         (expense) => expense.date >= weekStart && expense.date <= weekEnd,
       );
 
+      if (fetchId !== fetchIdRef.current) return;
       setExpenses(dayExpenses);
       setWeekExpenses(loadedWeekExpenses);
       setYesterdayTotal(previousDayTotal);
     } catch (error) {
       console.error("Error fetching daily expenses:", error);
     } finally {
-      setIsLoading(false);
+      if (fetchId === fetchIdRef.current) setIsLoading(false);
     }
   }, [selectedDate, userId]);
 
@@ -199,16 +204,31 @@ export function DailyViewContent({
     );
   }, [initialAddOpen]);
 
-  const goToPrev = () => setSelectedDate((prev) => subDays(prev, 1));
+  // Loading starts with the date change so the old day never shows under the new date.
+  const changeDate = (date: Date) => {
+    setSelectedDate(date);
+    setIsLoading(true);
+  };
+
+  const goToPrev = () => changeDate(subDays(selectedDate, 1));
 
   const goToNext = () => {
     if (!canGoNext) return;
     const next = addDays(selectedDate, 1);
     if (isAfter(startOfDay(next), startOfDay(today))) return;
-    setSelectedDate(next);
+    changeDate(next);
   };
 
-  const goToToday = () => setSelectedDate(new Date());
+  const { rootRef, slideTo, flush, swipeHandlers } = useDaySwipe({
+    canGoNext,
+    onPrev: goToPrev,
+    onNext: goToNext,
+  });
+
+  const goToToday = () => {
+    flush();
+    changeDate(new Date());
+  };
 
   const handleAddExpense = async (data: ExpenseFormData) => {
     const expenseData = {
@@ -312,44 +332,50 @@ export function DailyViewContent({
 
   return (
     <AmountPrivacyProvider>
-      <DailyHero
-        selectedDate={selectedDate}
-        totalSpent={totalSpent}
-        trendPercent={trendPercent}
-        weeklyFastDayCount={weeklyFastDayCount}
-        isLoading={isLoading}
-        canGoNext={canGoNext}
-        onPrev={goToPrev}
-        onNext={goToNext}
-        onGoToToday={goToToday}
-      />
-
-      <div className="daily-wrap pt-3 pb-4 md:grid md:items-start md:gap-12 md:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="md:hidden">
-          <ExpenseList
-            expenses={optimisticExpenses}
-            selectedDate={selectedDate}
-            isLoading={isLoading}
-            onEdit={(expense) => setEditingExpense(expense)}
-            onDelete={(expense) => setDeletingExpense(expense)}
-          />
-        </div>
-
-        <div className="hidden min-w-0 md:block">
-          <DailyDesktopLedger
-            expenses={optimisticExpenses}
-            isLoading={isLoading}
-            onAdd={() => setIsAddOpen(true)}
-            onEdit={(expense) => setEditingExpense(expense)}
-            onDelete={(expense) => setDeletingExpense(expense)}
-          />
-        </div>
-
-        <DailySidePanel
-          expenses={optimisticExpenses}
+      <div ref={rootRef} className="overflow-x-clip">
+        <DailyHero
+          selectedDate={selectedDate}
           totalSpent={totalSpent}
+          trendPercent={trendPercent}
+          weeklyFastDayCount={weeklyFastDayCount}
           isLoading={isLoading}
+          canGoNext={canGoNext}
+          onPrev={() => slideTo(-1)}
+          onNext={() => slideTo(1)}
+          onGoToToday={goToToday}
+          swipeHandlers={swipeHandlers}
         />
+
+        <div
+          data-day-motion
+          className="daily-wrap pt-3 pb-4 md:grid md:items-start md:gap-12 md:pt-10 md:pb-16 lg:grid-cols-[minmax(0,1fr)_320px]"
+        >
+          <div className="md:hidden">
+            <ExpenseList
+              expenses={optimisticExpenses}
+              selectedDate={selectedDate}
+              isLoading={isLoading}
+              onEdit={(expense) => setEditingExpense(expense)}
+              onDelete={(expense) => setDeletingExpense(expense)}
+            />
+          </div>
+
+          <div className="hidden min-w-0 md:block">
+            <DailyDesktopLedger
+              expenses={optimisticExpenses}
+              isLoading={isLoading}
+              onAdd={() => setIsAddOpen(true)}
+              onEdit={(expense) => setEditingExpense(expense)}
+              onDelete={(expense) => setDeletingExpense(expense)}
+            />
+          </div>
+
+          <DailySidePanel
+            expenses={optimisticExpenses}
+            totalSpent={totalSpent}
+            isLoading={isLoading}
+          />
+        </div>
       </div>
 
       {hasOpenedDialog && (
