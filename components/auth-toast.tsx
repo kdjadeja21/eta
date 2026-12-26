@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuth, useSignIn, useUser } from "@clerk/nextjs";
 import { showSuccessToast } from "@/components/ui/toast";
+import { clearFirestoreCache } from "@/lib/firebase";
 
 export function AuthToast() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -46,6 +47,7 @@ export function AuthToast() {
       }
       // Handle sign out
       else if (lastAuthState === "signedIn" && !isSignedIn) {
+        void clearFirestoreCache();
         showSuccessToast("Signed out successfully", {
           description: "You've been securely logged out.",
           duration: 3000,
