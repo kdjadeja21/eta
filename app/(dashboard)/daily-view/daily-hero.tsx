@@ -55,10 +55,10 @@ export function DailyHero({
   const viewingToday = isToday(selectedDate);
   const digits = formatCurrency(totalSpent).replace(/[.,]\d{2}(?=\D*$)/, "")
     .length;
-  const formattedZero = formatCurrency(0);
-  const ghostLabel = formattedZero.replace(/\d/g, "—");
+  const formattedGhostAmount = formatCurrency(1000);
+  const ghostLabel = formattedGhostAmount.replace(/\d/g, "—");
   const ghostParts = ghostLabel.match(/^(.*)([.,]—{2})(\D*)$/);
-  const ghostDigits = formattedZero.replace(/[.,]\d{2}(?=\D*$)/, "").length;
+  const ghostDigits = formattedGhostAmount.replace(/[.,]\d{2}(?=\D*$)/, "").length;
 
   const slides: InsightSlide[] = [];
   if (!isLoading && trendPercent !== null) {
@@ -121,14 +121,14 @@ export function DailyHero({
             <div
               role="status"
               aria-label="Loading total spent"
-              className="daily-numeric text-[length:min(clamp(2.5rem,5.95svh,3.7rem),calc(68vw/var(--digits)))] leading-[1.15] max-[741px]:leading-[1.1] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(6.1vw,9svh,calc(71vw/var(--digits)),6rem)] [@media(max-width:740px)_and_(max-height:720px)]:text-[length:min(2.35rem,calc(68vw/var(--digits)))]"
+              className="daily-numeric text-[length:min(clamp(2.5rem,5.95svh,3.7rem),calc(68vw/var(--digits)))] leading-[1.15] max-[741px]:leading-[1.1] tracking-[-0.04em] whitespace-nowrap md:text-[length:min(6.1vw,9svh,calc(71vw/var(--digits)),6rem)] [@media(max-width:740px)_and_(max-height:720px)]:text-[length:min(2.35rem,calc(68vw/var(--digits)))]"
               style={{ "--digits": Math.max(ghostDigits, 3) } as CSSProperties}
             >
-              <span aria-hidden="true" className="daily-amount-ghost tabular-nums">
+              <span aria-hidden="true" className="daily-amount-ghost select-none tabular-nums">
                 {ghostParts ? (
                   <>
                     {ghostParts[1]}
-                    <span className="text-[0.68em] opacity-60">{ghostParts[2]}</span>
+                    <span className="opacity-55">{ghostParts[2]}</span>
                     {ghostParts[3]}
                   </>
                 ) : (
