@@ -6,11 +6,13 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  onSnapshot,
   query,
   where,
   orderBy,
   Timestamp,
   type DocumentData,
+  type QueryDocumentSnapshot,
   getDoc,
   writeBatch,
 } from "firebase/firestore";
@@ -32,6 +34,17 @@ export interface Expense {
 
 export type ExpenseFormData = Omit<Expense, "createdAt" | "updatedAt" | "id">;
 
+function mapExpenseDoc(docSnap: QueryDocumentSnapshot<DocumentData>): Expense {
+  const data = docSnap.data();
+  return {
+    id: docSnap.id,
+    ...data,
+    date: data.date.toDate(),
+    createdAt: data.createdAt?.toDate(),
+    updatedAt: data.updatedAt?.toDate(),
+  } as Expense;
+}
+
 export const expenseService = {
   async getExpenses(userId: string, startDate?: Date, endDate?: Date) {
     const expensesRef = collection(db, "expenses");
@@ -52,16 +65,36 @@ export const expenseService = {
     }
 
     const snapshot = await getDocs(q);
-    return snapshot.docs.map((doc) => {
-      const data = doc.data();
-      return {
-        id: doc.id,
-        ...data,
-        date: data.date.toDate(),
-        createdAt: data.createdAt?.toDate(),
-        updatedAt: data.updatedAt?.toDate(),
-      } as Expense;
-    });
+    return snapshot.docs.map(mapExpenseDoc);
+  },
+
+  subscribeToExpenses(
+    userId: string,
+    startDate: Date,
+    endDate: Date,
+    onData: (expenses: Expense[], meta: { fromCache: boolean }) => void,
+    onError?: (error: Error) => void,
+  ): () => void {
+    const q = query(
+      collection(db, "expenses"),
+      where("userId", "==", userId),
+      where("date", ">=", Timestamp.fromDate(startDate)),
+      where("date", "<=", Timestamp.fromDate(endDate)),
+      orderBy("date", "desc"),
+    );
+
+    return onSnapshot(
+      q,
+      { includeMetadataChanges: true },
+      (snapshot) => {
+        onData(snapshot.docs.map(mapExpenseDoc), {
+          fromCache: snapshot.metadata.fromCache,
+        });
+      },
+      (error) => {
+        onError?.(error);
+      },
+    );
   },
 
   async addExpense(userId: string, expense: ExpenseFormData) {

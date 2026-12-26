@@ -5,13 +5,13 @@ import {
   startTransition,
   useCallback,
   useEffect,
+  useMemo,
   useOptimistic,
   useRef,
   useState,
 } from "react";
 import {
   addDays,
-  endOfDay,
   endOfWeek,
   isAfter,
   isSameDay,
@@ -71,14 +71,20 @@ function calcTrendPercent(current: number, previous: number): number | null {
   return Math.round(((current - previous) / previous) * 100);
 }
 
-function isInExpenseFastWeek(date: Date, selectedDate: Date) {
+function getWeekWindow(selectedDate: Date) {
   const weekStart = startOfWeek(selectedDate, {
     weekStartsOn: EXPENSE_FAST_WEEK_STARTS_ON,
   });
   const weekEnd = endOfWeek(selectedDate, {
     weekStartsOn: EXPENSE_FAST_WEEK_STARTS_ON,
   });
-  return date >= weekStart && date <= weekEnd;
+  const rangeStart = startOfDay(subDays(weekStart, 1));
+  return {
+    weekStart,
+    weekEnd,
+    rangeStart,
+    weekKey: `${rangeStart.getTime()}-${weekEnd.getTime()}`,
+  };
 }
 
 const scrollResetTimers = new Set<number>();
@@ -112,14 +118,32 @@ export function DailyViewContent({
   initialAddOpen = false,
 }: DailyViewContentProps) {
   const [selectedDate, setSelectedDate] = useState(() => new Date());
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [weekExpenses, setWeekExpenses] = useState<Expense[]>([]);
-  const [yesterdayTotal, setYesterdayTotal] = useState(0);
+  const [rangeExpenses, setRangeExpenses] = useState<Expense[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const syncedWeeksRef = useRef<Set<string>>(new Set());
+  const { weekStart, weekEnd, rangeStart, weekKey } = getWeekWindow(selectedDate);
+  const expenses = useMemo(
+    () =>
+      rangeExpenses.filter((expense) => isSameDay(expense.date, selectedDate)),
+    [rangeExpenses, selectedDate],
+  );
+  const weekExpenses = useMemo(
+    () =>
+      rangeExpenses.filter(
+        (expense) => expense.date >= weekStart && expense.date <= weekEnd,
+      ),
+    [rangeExpenses, weekStart, weekEnd],
+  );
+  const yesterdayTotal = useMemo(() => {
+    const yesterday = subDays(selectedDate, 1);
+    return rangeExpenses
+      .filter((expense) => isSameDay(expense.date, yesterday))
+      .reduce((sum, expense) => sum + expense.amount, 0);
+  }, [rangeExpenses, selectedDate]);
   const [optimisticExpenses, applyOptimistic] = useOptimistic(
     expenses,
     reduceOptimisticExpenses,
   );
-  const [isLoading, setIsLoading] = useState(true);
   const totalSpent = optimisticExpenses.reduce(
     (sum, expense) => sum + expense.amount,
     0,
@@ -143,53 +167,34 @@ export function DailyViewContent({
   const today = new Date();
   const canGoNext = !isSameDay(selectedDate, today);
 
-  const fetchIdRef = useRef(0);
-  const fetchDayData = useCallback(async () => {
-    const fetchId = ++fetchIdRef.current;
-    setIsLoading(true);
-    try {
-      const dayStart = startOfDay(selectedDate);
-      const dayEnd = endOfDay(selectedDate);
-      const yesterday = subDays(selectedDate, 1);
-      const weekStart = startOfWeek(selectedDate, {
-        weekStartsOn: EXPENSE_FAST_WEEK_STARTS_ON,
-      });
-      const weekEnd = endOfWeek(selectedDate, {
-        weekStartsOn: EXPENSE_FAST_WEEK_STARTS_ON,
-      });
-      const rangeStart = isSameDay(selectedDate, weekStart)
-        ? startOfDay(yesterday)
-        : weekStart;
-
-      const rangeExpenses = await expenseService.getExpenses(
-        userId,
-        rangeStart,
-        weekEnd,
-      );
-      const dayExpenses = rangeExpenses.filter(
-        (expense) => expense.date >= dayStart && expense.date <= dayEnd,
-      );
-      const previousDayTotal = rangeExpenses
-        .filter((expense) => isSameDay(expense.date, yesterday))
-        .reduce((sum, expense) => sum + expense.amount, 0);
-      const loadedWeekExpenses = rangeExpenses.filter(
-        (expense) => expense.date >= weekStart && expense.date <= weekEnd,
-      );
-
-      if (fetchId !== fetchIdRef.current) return;
-      setExpenses(dayExpenses);
-      setWeekExpenses(loadedWeekExpenses);
-      setYesterdayTotal(previousDayTotal);
-    } catch (error) {
-      console.error("Error fetching daily expenses:", error);
-    } finally {
-      if (fetchId === fetchIdRef.current) setIsLoading(false);
-    }
-  }, [selectedDate, userId]);
-
   useEffect(() => {
-    fetchDayData();
-  }, [fetchDayData]);
+    const unsubscribe = expenseService.subscribeToExpenses(
+      userId,
+      rangeStart,
+      weekEnd,
+      (nextExpenses, meta) => {
+        if (!meta.fromCache) {
+          syncedWeeksRef.current.add(weekKey);
+        }
+        if (
+          meta.fromCache &&
+          nextExpenses.length === 0 &&
+          !syncedWeeksRef.current.has(weekKey) &&
+          navigator.onLine
+        ) {
+          setIsLoading(true);
+          return;
+        }
+        setRangeExpenses(nextExpenses);
+        setIsLoading(false);
+      },
+      (error) => {
+        console.error("Error fetching daily expenses:", error);
+        setIsLoading(false);
+      },
+    );
+    return unsubscribe;
+  }, [userId, weekKey]);
 
   useEffect(() => {
     if (!initialAddOpen) return;
@@ -204,10 +209,11 @@ export function DailyViewContent({
     );
   }, [initialAddOpen]);
 
-  // Loading starts with the date change so the old day never shows under the new date.
   const changeDate = (date: Date) => {
+    if (getWeekWindow(date).weekKey !== weekKey) {
+      setIsLoading(true);
+    }
     setSelectedDate(date);
-    setIsLoading(true);
   };
 
   const goToPrev = () => changeDate(subDays(selectedDate, 1));
@@ -237,24 +243,14 @@ export function DailyViewContent({
     };
     const pendingExpense = createPendingExpense(expenseData);
     const showsOnSelectedDay = isSameDay(pendingExpense.date, selectedDate);
-    const yesterday = subDays(selectedDate, 1);
 
     startTransition(async () => {
       if (showsOnSelectedDay) {
         applyOptimistic({ type: "add", expense: pendingExpense });
       }
       try {
-        const savedExpense = await expenseService.addExpense(userId, expenseData);
+        await expenseService.addExpense(userId, expenseData);
         showSuccessToast("Expense added successfully");
-        if (showsOnSelectedDay) {
-          setExpenses((prev) => [savedExpense, ...prev]);
-        }
-        if (isInExpenseFastWeek(savedExpense.date, selectedDate)) {
-          setWeekExpenses((prev) => [savedExpense, ...prev]);
-        }
-        if (isSameDay(savedExpense.date, yesterday)) {
-          setYesterdayTotal((total) => total + savedExpense.amount);
-        }
       } catch (error) {
         console.error("Error adding expense:", error);
         showErrorToast("Failed to add expense");
@@ -265,8 +261,6 @@ export function DailyViewContent({
   const handleUpdateExpense = async (data: ExpenseFormData) => {
     if (!editingExpense?.id) return;
     const id = editingExpense.id;
-    const previousExpense = editingExpense;
-    const yesterday = subDays(selectedDate, 1);
 
     startTransition(async () => {
       applyOptimistic({ type: "update", id, patch: data });
@@ -274,36 +268,6 @@ export function DailyViewContent({
         await expenseService.updateExpense(id, data);
         showSuccessToast("Expense updated successfully");
         setEditingExpense(null);
-        setExpenses((prev) =>
-          prev
-            .map((expense) =>
-              expense.id === id ? { ...expense, ...data } : expense,
-            )
-            .filter((expense) => isSameDay(expense.date, selectedDate)),
-        );
-        setWeekExpenses((prev) => {
-          const nextExpense = { ...previousExpense, ...data };
-          const without = prev.filter((expense) => expense.id !== id);
-          if (!isInExpenseFastWeek(nextExpense.date, selectedDate)) {
-            return without;
-          }
-          if (prev.some((expense) => expense.id === id)) {
-            return prev.map((expense) =>
-              expense.id === id ? { ...expense, ...data } : expense,
-            );
-          }
-          return [nextExpense, ...without];
-        });
-        const wasYesterday = isSameDay(previousExpense.date, yesterday);
-        const nowYesterday = isSameDay(data.date ?? previousExpense.date, yesterday);
-        if (wasYesterday || nowYesterday) {
-          setYesterdayTotal((total) => {
-            let next = total;
-            if (wasYesterday) next -= previousExpense.amount;
-            if (nowYesterday) next += data.amount ?? previousExpense.amount;
-            return next;
-          });
-        }
       } catch (error) {
         console.error("Error updating expense:", error);
         showErrorToast("Failed to update expense");
@@ -321,8 +285,6 @@ export function DailyViewContent({
       try {
         await expenseService.deleteExpense(id);
         showSuccessToast("Expense deleted");
-        setExpenses((prev) => prev.filter((expense) => expense.id !== id));
-        setWeekExpenses((prev) => prev.filter((expense) => expense.id !== id));
       } catch (error) {
         console.error("Error deleting expense:", error);
         showErrorToast("Failed to delete expense");
