@@ -4,15 +4,9 @@ import { Sprout } from "lucide-react";
 
 interface WeeklyFastDayMessageProps {
   count: number;
-  isLoading: boolean;
 }
 
-export function WeeklyFastDayMessage({
-  count,
-  isLoading,
-}: WeeklyFastDayMessageProps) {
-  if (isLoading) return <span>Checking this week…</span>;
-
+export function WeeklyFastDayMessage({ count }: WeeklyFastDayMessageProps) {
   const goalMet = count >= 1;
   const dayLabel = count === 1 ? "day" : "days";
 
