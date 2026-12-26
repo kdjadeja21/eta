@@ -79,9 +79,12 @@ export function DailyHero({
         className="daily-wrap my-auto pb-7 md:pb-8 max-[741px]:my-0 max-[741px]:pb-0"
       >
         <div className="flex items-center gap-1.5 whitespace-nowrap min-[360px]:gap-2 sm:gap-2.5 max-[741px]:h-[clamp(34px,4.65svh,44px)] [@media(max-width:740px)_and_(max-height:720px)]:h-[33px]">
-          <p className="mr-auto flex items-center gap-2 font-bold md:mr-2 md:text-[17px]">
+          <p
+            data-day-motion
+            className="mr-auto flex items-center gap-2 font-bold md:mr-2 md:text-[17px]"
+          >
             <CalendarDays className="size-[18px] shrink-0" aria-hidden />
-            <span data-day-motion className="inline-block">
+            <span className="inline-block">
               {dateLabel(selectedDate)}
             </span>
           </p>

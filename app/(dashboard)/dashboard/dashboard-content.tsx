@@ -5,10 +5,11 @@ import {
   useEffect,
   useCallback,
   useOptimistic,
+  useRef,
   startTransition,
 } from "react";
 import type { DateRange } from "react-day-picker";
-import { addDays, differenceInCalendarDays, endOfDay, min, startOfDay, subDays } from "date-fns";
+import { endOfDay, startOfDay } from "date-fns";
 import { toast } from "sonner";
 import { useUser } from "@clerk/nextjs";
 import { AmountPrivacyProvider } from "@/components/amount-privacy";
@@ -79,6 +80,7 @@ function Dashboard({ userId }: { userId: string }) {
   const [hasStoredDateRange, setHasStoredDateRange] = useState(false);
 
   const [expenses, setExpenses] = useState<OptimisticExpense[]>([]);
+  const syncedRangesRef = useRef<Set<string>>(new Set());
   const [optimisticExpenses, applyOptimistic] = useOptimistic(
     expenses,
     reduceOptimisticExpenses,
@@ -155,42 +157,44 @@ function Dashboard({ userId }: { userId: string }) {
       return;
     }
 
-    let isStale = false;
     const start = startOfDay(dateRange.from);
     const end = endOfDay(dateRange.to ?? dateRange.from);
+    const rangeKey = `${start.getTime()}-${end.getTime()}`;
 
-    const fetchExpenses = async () => {
-      setIsLoading(true);
-      try {
-        const data = await service.getExpenses(userId, start, end);
-        if (!isStale) setExpenses(data);
-      } catch (error) {
+    setIsLoading(true);
+    const unsubscribe = service.subscribeToExpenses(
+      userId,
+      start,
+      end,
+      (nextExpenses, meta) => {
+        if (!meta.fromCache) {
+          syncedRangesRef.current.add(rangeKey);
+        }
+        if (
+          meta.fromCache &&
+          nextExpenses.length === 0 &&
+          !syncedRangesRef.current.has(rangeKey) &&
+          navigator.onLine
+        ) {
+          setIsLoading(true);
+          return;
+        }
+        setExpenses(nextExpenses);
+        setIsLoading(false);
+      },
+      (error) => {
         console.error("Error fetching expenses:", error);
-        if (!isStale) showErrorToast("Error fetching expenses");
-      } finally {
-        if (!isStale) setIsLoading(false);
-      }
-    };
-
-    fetchExpenses();
-    return () => {
-      isStale = true;
-    };
+        showErrorToast("Error fetching expenses");
+        setIsLoading(false);
+      },
+    );
+    return unsubscribe;
   }, [userId, dateRange, service, isDateRangeReady]);
 
   const selectRange = (nextFrom: Date, nextTo: Date) => {
     setDateRange({ from: nextFrom, to: nextTo });
     setFilters(EMPTY_FILTERS);
   };
-
-  const periodDays = differenceInCalendarDays(to, from) + 1;
-  const goToPreviousPeriod = () =>
-    selectRange(subDays(from, periodDays), subDays(from, 1));
-  const goToNextPeriod = () =>
-    selectRange(
-      addDays(from, periodDays),
-      min([addDays(to, periodDays), endOfDay(new Date())]),
-    );
 
   const selectFacet = (key: FacetKey, value: string) => {
     setFilters({ ...EMPTY_FILTERS, facets: { [key]: [value] } });
@@ -233,11 +237,8 @@ function Dashboard({ userId }: { userId: string }) {
         applyOptimistic({ type: "add", expense: pendingExpense });
       }
       try {
-        const savedExpense = await service.addExpense(userId, data);
+        await service.addExpense(userId, data);
         showSuccessToast("Expense added successfully");
-        if (isInRange) {
-          setExpenses((prev) => [savedExpense, ...prev]);
-        }
       } catch (error) {
         console.error("Error adding expense:", error);
         showErrorToast("Error adding expense");
@@ -250,11 +251,6 @@ function Dashboard({ userId }: { userId: string }) {
       applyOptimistic({ type: "update", id, patch: expense });
       try {
         await service.updateExpense(id, expense);
-        setExpenses((prev) =>
-          prev
-            .map((e) => (e.id === id ? { ...e, ...expense } : e))
-            .filter((e) => isInPeriod(e.date)),
-        );
         showSuccessToast("Expense updated successfully");
       } catch (error) {
         console.error("Error updating expense:", error);
@@ -269,14 +265,10 @@ function Dashboard({ userId }: { userId: string }) {
     });
 
     try {
-      const savedExpenses = await Promise.all(
+      await Promise.all(
         data.map((expense) => service.addExpense(userId, expense))
       );
       showSuccessToast("Bulk records added successfully.");
-      const inRangeExpenses = savedExpenses.filter((expense) =>
-        isInPeriod(expense.date),
-      );
-      setExpenses((prev) => [...inRangeExpenses, ...prev]);
     } catch (error) {
       console.log("Error adding bulk records:", error);
       showErrorToast("Error adding bulk records.");
@@ -321,7 +313,6 @@ function Dashboard({ userId }: { userId: string }) {
             ? "Expense Record deleted successfully"
             : `${idsToDelete.length} expense records deleted successfully`
         );
-        setExpenses((prev) => prev.filter((e) => !idsToDelete.includes(e.id)));
       } catch (error) {
         showErrorToast(
           idsToDelete.length === 1
@@ -371,10 +362,7 @@ function Dashboard({ userId }: { userId: string }) {
         to={to}
         isLoading={isLoading}
         canReset={hasStoredDateRange}
-        canGoNext={to < endOfDay(new Date())}
         onPickDates={() => setIsDateDialogOpen(true)}
-        onPrev={goToPreviousPeriod}
-        onNext={goToNextPeriod}
         onReset={handleResetDateRange}
       />
 
