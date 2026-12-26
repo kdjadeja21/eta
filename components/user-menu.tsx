@@ -1,12 +1,11 @@
 "use client";
 
 import { useClerk, useUser } from "@clerk/nextjs";
-import { LogOut, Settings } from "lucide-react";
+import { ChevronRight, LogOut, Settings } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
@@ -18,13 +17,15 @@ function getInitials(name: string) {
 }
 
 function UserAvatar({
+  hasImage,
   imageUrl,
   initials,
 }: {
+  hasImage?: boolean;
   imageUrl?: string | null;
   initials: string;
 }) {
-  if (imageUrl) {
+  if (hasImage && imageUrl) {
     return (
       <img
         src={imageUrl}
@@ -35,7 +36,7 @@ function UserAvatar({
   }
 
   return (
-    <span className="flex size-full items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">
+    <span className="flex size-full items-center justify-center rounded-full bg-accent text-accent-foreground font-semibold">
       {initials}
     </span>
   );
@@ -54,17 +55,15 @@ export function UserMenu() {
     );
   }
 
+  const email = user?.primaryEmailAddress?.emailAddress;
   const primaryName =
-    user?.fullName ||
-    user?.username ||
-    user?.primaryEmailAddress?.emailAddress ||
-    "Account";
-  const secondaryCandidate =
-    user?.username || user?.primaryEmailAddress?.emailAddress;
+    user?.fullName || user?.username || email || "Account";
   const secondaryName =
-    secondaryCandidate && secondaryCandidate !== primaryName
-      ? secondaryCandidate
-      : null;
+    user?.username && user.username !== primaryName
+      ? `@${user.username}`
+      : email && (email !== primaryName || primaryName === user?.username)
+        ? email
+        : null;
   const initials = getInitials(primaryName);
 
   return (
@@ -75,42 +74,57 @@ export function UserMenu() {
           aria-label="Account menu"
           className="size-8 shrink-0 cursor-pointer overflow-hidden rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-          <UserAvatar imageUrl={user?.imageUrl} initials={initials} />
+          <UserAvatar
+            hasImage={user?.hasImage}
+            imageUrl={user?.imageUrl}
+            initials={initials}
+          />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <div className="flex items-center gap-2 px-2 py-1.5">
-          <div className="size-8 shrink-0 overflow-hidden rounded-full">
-            <UserAvatar imageUrl={user?.imageUrl} initials={initials} />
+      <DropdownMenuContent
+        align="end"
+        sideOffset={10}
+        className="w-[300px] rounded-[1.25rem] border border-border bg-background p-4 text-foreground shadow-xl"
+      >
+        <div className="flex items-center gap-3 rounded-xl bg-muted px-3.5 py-3">
+          <div className="size-10 shrink-0 overflow-hidden rounded-full">
+            <UserAvatar
+              hasImage={user?.hasImage}
+              imageUrl={user?.imageUrl}
+              initials={initials}
+            />
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-popover-foreground">
+            <p className="truncate text-[14.5px] font-semibold leading-tight text-foreground">
               {primaryName}
             </p>
             {secondaryName && (
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="truncate text-[12.5px] text-muted-foreground">
                 {secondaryName}
               </p>
             )}
           </div>
         </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className="cursor-pointer"
-          onSelect={() => openUserProfile()}
-        >
-          <Settings />
-          Manage account
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="cursor-pointer"
-          onSelect={() => {
-            void signOut({ redirectUrl: "/sign-in" });
-          }}
-        >
-          <LogOut />
-          Sign out
-        </DropdownMenuItem>
+        <div className="mt-2.5 grid gap-1">
+          <DropdownMenuItem
+            onSelect={() => openUserProfile()}
+            className="min-h-11 cursor-pointer gap-3 rounded-xl px-3 text-[14.5px] font-medium text-foreground focus:bg-muted focus:text-foreground"
+          >
+            <Settings className="size-[18px] text-muted-foreground" />
+            <span>Manage account</span>
+            <ChevronRight className="ml-auto size-4 text-muted-foreground" />
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => {
+              void signOut({ redirectUrl: "/sign-in" });
+            }}
+            className="min-h-11 cursor-pointer gap-3 rounded-xl px-3 text-[14.5px] font-medium"
+          >
+            <LogOut className="size-[18px]" />
+            <span>Sign out</span>
+          </DropdownMenuItem>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );
