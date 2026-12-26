@@ -1,6 +1,6 @@
 import type React from "react";
-import { UserButton } from "@clerk/nextjs";
 import { ModeToggle } from "@/components/mode-toggle";
+import { UserMenu } from "@/components/user-menu";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@clerk/nextjs/server";
@@ -38,7 +38,7 @@ export default async function DashboardLayout({
             <div className="ml-auto flex items-center gap-4">
               <CurrencyDropdown />
               <ModeToggle />
-              <UserButton />
+              <UserMenu />
             </div>
           </header>
           <main className="flex-1">{children}</main>
