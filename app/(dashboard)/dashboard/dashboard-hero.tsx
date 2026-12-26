@@ -3,14 +3,11 @@
 import {
   CalendarDays,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Sprout,
 } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns";
 import { useAmountPrivacy } from "@/components/amount-privacy";
 import { HeroAmount } from "@/components/sky/hero-amount";
-import { StepButton } from "@/components/sky/hero-controls";
 import { SkyInsights, type InsightSlide } from "@/components/sky/insights";
 import { SkyLandscape } from "@/components/sky/landscape";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
@@ -29,10 +26,7 @@ interface DashboardHeroProps {
   to: Date;
   isLoading: boolean;
   canReset: boolean;
-  canGoNext: boolean;
   onPickDates: () => void;
-  onPrev: () => void;
-  onNext: () => void;
   onReset: () => void;
 }
 
@@ -42,10 +36,7 @@ export function DashboardHero({
   to,
   isLoading,
   canReset,
-  canGoNext,
   onPickDates,
-  onPrev,
-  onNext,
   onReset,
 }: DashboardHeroProps) {
   const formatCurrency = useFormattedCurrency();
@@ -78,16 +69,6 @@ export function DashboardHero({
               Reset
             </button>
           )}
-          <StepButton label="Previous period" onClick={onPrev}>
-            <ChevronLeft className="size-4" />
-          </StepButton>
-          <StepButton
-            label="Next period"
-            onClick={onNext}
-            disabled={!canGoNext}
-          >
-            <ChevronRight className="size-4" />
-          </StepButton>
         </div>
 
         <HeroAmount amount={total} isLoading={isLoading} />

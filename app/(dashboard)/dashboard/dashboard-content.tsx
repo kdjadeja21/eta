@@ -8,7 +8,7 @@ import {
   startTransition,
 } from "react";
 import type { DateRange } from "react-day-picker";
-import { addDays, differenceInCalendarDays, endOfDay, min, startOfDay, subDays } from "date-fns";
+import { endOfDay, startOfDay } from "date-fns";
 import { toast } from "sonner";
 import { useUser } from "@clerk/nextjs";
 import { AmountPrivacyProvider } from "@/components/amount-privacy";
@@ -182,15 +182,6 @@ function Dashboard({ userId }: { userId: string }) {
     setDateRange({ from: nextFrom, to: nextTo });
     setFilters(EMPTY_FILTERS);
   };
-
-  const periodDays = differenceInCalendarDays(to, from) + 1;
-  const goToPreviousPeriod = () =>
-    selectRange(subDays(from, periodDays), subDays(from, 1));
-  const goToNextPeriod = () =>
-    selectRange(
-      addDays(from, periodDays),
-      min([addDays(to, periodDays), endOfDay(new Date())]),
-    );
 
   const selectFacet = (key: FacetKey, value: string) => {
     setFilters({ ...EMPTY_FILTERS, facets: { [key]: [value] } });
@@ -371,10 +362,7 @@ function Dashboard({ userId }: { userId: string }) {
         to={to}
         isLoading={isLoading}
         canReset={hasStoredDateRange}
-        canGoNext={to < endOfDay(new Date())}
         onPickDates={() => setIsDateDialogOpen(true)}
-        onPrev={goToPreviousPeriod}
-        onNext={goToNextPeriod}
         onReset={handleResetDateRange}
       />
 
