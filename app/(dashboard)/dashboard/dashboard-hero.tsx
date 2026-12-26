@@ -1,6 +1,5 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -10,8 +9,8 @@ import {
 } from "lucide-react";
 import { differenceInCalendarDays } from "date-fns";
 import { useAmountPrivacy } from "@/components/amount-privacy";
-import CountUp from "@/components/count-up";
-import { PrivacyToggle, StepButton } from "@/components/sky/hero-controls";
+import { HeroAmount } from "@/components/sky/hero-amount";
+import { StepButton } from "@/components/sky/hero-controls";
 import { SkyInsights, type InsightSlide } from "@/components/sky/insights";
 import { SkyLandscape } from "@/components/sky/landscape";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
@@ -52,7 +51,6 @@ export function DashboardHero({
   const formatCurrency = useFormattedCurrency();
   const { isHidden } = useAmountPrivacy();
   const total = sumAmounts(expenses);
-  const digits = formatCurrency(total).replace(/[.,]\d{2}(?=\D*$)/, "").length;
 
   return (
     <section className="daily-on-sky daily-hero relative isolate flex min-h-[clamp(285px,36svh,380px)] flex-col max-[741px]:min-h-[clamp(285px,36svh,355px)]">
@@ -92,34 +90,19 @@ export function DashboardHero({
           </StepButton>
         </div>
 
-        <div className="mt-1 flex items-center gap-2.5 md:mt-1.5 max-[741px]:mt-0">
-          {isLoading ? (
-            <div className="h-11 w-48 animate-pulse rounded-2xl bg-current/10 md:h-20 md:w-64" />
-          ) : (
-            <h1
-              aria-label={`Total spent ${formatCurrency(total)}`}
-              className="daily-numeric text-[length:min(3rem,calc(79vw/var(--digits)))] leading-[1.15] max-[741px]:leading-[1.1] tracking-[-0.065em] whitespace-nowrap md:text-[length:min(5rem,8.7svh,6vw,calc(70vw/var(--digits)))]"
-              style={{ "--digits": Math.max(digits, 3) } as CSSProperties}
-            >
-              <span aria-hidden="true">
-                <CountUp end={total} duration={600} dimDecimals />
-              </span>
-            </h1>
-          )}
-          <PrivacyToggle />
-        </div>
+        <HeroAmount amount={total} isLoading={isLoading} />
 
         <div className="mt-1 min-h-6 md:mt-2">
-          {isHidden || isLoading || expenses.length === 0 ? (
-            <p className="text-sm md:text-base">
-              {isLoading
-                ? "Loading expenses…"
-                : isHidden
-                  ? "Total spent"
-                  : "No expenses in this period"}
-            </p>
-          ) : (
-            <SkyInsights slides={buildSlides(expenses, from, to, formatCurrency)} />
+          {isHidden && (
+            <p className="text-sm md:text-base">Total spent</p>
+          )}
+          {!isHidden && !isLoading && expenses.length === 0 && (
+            <p className="text-sm md:text-base">No expenses in this period</p>
+          )}
+          {!isHidden && !isLoading && expenses.length > 0 && (
+            <SkyInsights
+              slides={buildSlides(expenses, from, to, formatCurrency)}
+            />
           )}
         </div>
       </div>
