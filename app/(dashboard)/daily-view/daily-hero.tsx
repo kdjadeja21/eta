@@ -55,10 +55,12 @@ export function DailyHero({
   const viewingToday = isToday(selectedDate);
   const digits = formatCurrency(totalSpent).replace(/[.,]\d{2}(?=\D*$)/, "")
     .length;
-  const formattedGhostAmount = formatCurrency(1000);
+  const formattedGhostAmount = formatCurrency(1000).replace(
+    /[.,]\d{2}(?=\D*$)/,
+    "",
+  );
   const ghostLabel = formattedGhostAmount.replace(/\d/g, "—");
-  const ghostParts = ghostLabel.match(/^(.*)([.,]—{2})(\D*)$/);
-  const ghostDigits = formattedGhostAmount.replace(/[.,]\d{2}(?=\D*$)/, "").length;
+  const ghostDigits = formattedGhostAmount.length;
 
   const slides: InsightSlide[] = [];
   if (!isLoading && trendPercent !== null) {
@@ -125,15 +127,7 @@ export function DailyHero({
               style={{ "--digits": Math.max(ghostDigits, 3) } as CSSProperties}
             >
               <span aria-hidden="true" className="daily-amount-ghost select-none tabular-nums">
-                {ghostParts ? (
-                  <>
-                    {ghostParts[1]}
-                    <span className="opacity-55">{ghostParts[2]}</span>
-                    {ghostParts[3]}
-                  </>
-                ) : (
-                  ghostLabel
-                )}
+                {ghostLabel}
               </span>
             </div>
           ) : (
@@ -147,7 +141,7 @@ export function DailyHero({
               </span>
             </h1>
           )}
-          <PrivacyToggle />
+          {!isLoading && <PrivacyToggle />}
         </div>
 
         <div data-day-motion className="mt-1 min-h-6 md:mt-2">
