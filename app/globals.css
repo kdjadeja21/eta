@@ -461,10 +461,54 @@ body:has(.daily-shell) [data-sonner-toaster] {
   letter-spacing: -0.045em;
 }
 
+@property --daily-amount-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #102d2c;
+}
+
 .daily-numeric {
   font-family: var(--font-daily-numeric), var(--font-daily-sans), sans-serif;
   font-weight: 700;
   letter-spacing: -0.025em;
+  --daily-amount-ink: currentColor;
+}
+
+.daily-amount-ghost,
+.daily-amount-ghost * {
+  background-image: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 0%,
+    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 38%,
+    var(--daily-amount-ink) 50%,
+    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 62%,
+    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 100%
+  );
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: daily-amount-ghost-sheen 1.6s linear infinite;
+}
+
+@keyframes daily-amount-ghost-sheen {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-amount-ghost,
+  .daily-amount-ghost * {
+    animation: none;
+    background-image: none;
+    color: var(--daily-amount-ink);
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .daily-amount-ghost {
+    opacity: 0.35;
+  }
 }
 
 [data-day-motion][data-day-stretching] * {
