@@ -74,10 +74,7 @@ export function DailyHero({
   slides.push({
     label: "Weekly fast days",
     content: (
-      <WeeklyFastDayMessage
-        count={weeklyFastDayCount}
-        isLoading={isLoading}
-      />
+      <WeeklyFastDayMessage count={weeklyFastDayCount} />
     ),
   });
 
@@ -148,7 +145,7 @@ export function DailyHero({
           {isHidden ? (
             <p className="text-sm md:text-base">Total spent</p>
           ) : (
-            <SkyInsights slides={slides} />
+            !isLoading && <SkyInsights slides={slides} />
           )}
         </div>
       </div>
