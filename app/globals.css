@@ -253,7 +253,8 @@ body:has(.daily-shell) {
 /* Text sitting on the landscape follows the sky animation, not the instant theme switch. */
 .daily-on-sky,
 .daily-shell > header {
-  color: color-mix(in srgb, #102d2c, #f2f6fb var(--daily-ink-mix, 0%));
+  --daily-ink: color-mix(in srgb, #102d2c, #f2f6fb var(--daily-ink-mix, 0%));
+  color: var(--daily-ink);
 }
 
 .daily-on-sky,
@@ -461,28 +462,21 @@ body:has(.daily-shell) [data-sonner-toaster] {
   letter-spacing: -0.045em;
 }
 
-@property --daily-amount-ink {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #102d2c;
-}
-
 .daily-numeric {
   font-family: var(--font-daily-numeric), var(--font-daily-sans), sans-serif;
   font-weight: 700;
   letter-spacing: -0.025em;
-  --daily-amount-ink: currentColor;
 }
 
 .daily-amount-ghost,
 .daily-amount-ghost * {
   background-image: linear-gradient(
     110deg,
-    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 0%,
-    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 38%,
-    var(--daily-amount-ink) 50%,
-    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 62%,
-    color-mix(in srgb, var(--daily-amount-ink) 32%, transparent) 100%
+    color-mix(in srgb, var(--daily-ink) 32%, transparent) 0%,
+    color-mix(in srgb, var(--daily-ink) 32%, transparent) 38%,
+    var(--daily-ink) 50%,
+    color-mix(in srgb, var(--daily-ink) 32%, transparent) 62%,
+    color-mix(in srgb, var(--daily-ink) 32%, transparent) 100%
   );
   background-size: 220% 100%;
   background-clip: text;
@@ -502,8 +496,8 @@ body:has(.daily-shell) [data-sonner-toaster] {
   .daily-amount-ghost * {
     animation: none;
     background-image: none;
-    color: var(--daily-amount-ink);
-    -webkit-text-fill-color: currentColor;
+    color: var(--daily-ink);
+    -webkit-text-fill-color: var(--daily-ink);
   }
 
   .daily-amount-ghost {
