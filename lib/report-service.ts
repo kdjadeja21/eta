@@ -1,4 +1,4 @@
-import { db } from "./firebase";
+import { getDb } from "./firebase";
 import {
   collection,
   setDoc,
@@ -65,6 +65,7 @@ export const reportService = {
     userId: string,
     month: string
   ): Promise<Report | null> {
+    const db = await getDb();
     const reportsRef = collection(db, "reports");
     const q = query(
       reportsRef,
@@ -83,6 +84,7 @@ export const reportService = {
   },
 
   async getReport(id: string): Promise<Report | null> {
+    const db = await getDb();
     const docRef = doc(db, "reports", id);
     const docSnap = await getDoc(docRef);
     if (!docSnap.exists()) return null;
@@ -97,6 +99,7 @@ export const reportService = {
   async createReport(
     report: Omit<Report, "id" | "generatedAt">
   ): Promise<string> {
+    const db = await getDb();
     const now = new Date();
     // Use a deterministic doc ID so concurrent calls for the same
     // userId + month always overwrite the same document instead of
@@ -111,10 +114,12 @@ export const reportService = {
   },
 
   async deleteReport(id: string): Promise<void> {
+    const db = await getDb();
     await deleteDoc(doc(db, "reports", id));
   },
 
   async listReports(userId: string): Promise<Report[]> {
+    const db = await getDb();
     const reportsRef = collection(db, "reports");
     const q = query(
       reportsRef,

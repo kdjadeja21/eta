@@ -1,4 +1,4 @@
-import { db } from "./firebase";
+import { getDb } from "./firebase";
 import {
   collection,
   addDoc,
@@ -47,6 +47,7 @@ function mapExpenseDoc(docSnap: QueryDocumentSnapshot<DocumentData>): Expense {
 
 export const expenseService = {
   async getExpenses(userId: string, startDate?: Date, endDate?: Date) {
+    const db = await getDb();
     const expensesRef = collection(db, "expenses");
     let q = query(
       expensesRef,
@@ -75,29 +76,54 @@ export const expenseService = {
     onData: (expenses: Expense[], meta: { fromCache: boolean }) => void,
     onError?: (error: Error) => void,
   ): () => void {
-    const q = query(
-      collection(db, "expenses"),
-      where("userId", "==", userId),
-      where("date", ">=", Timestamp.fromDate(startDate)),
-      where("date", "<=", Timestamp.fromDate(endDate)),
-      orderBy("date", "desc"),
-    );
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
 
-    return onSnapshot(
-      q,
-      { includeMetadataChanges: true },
-      (snapshot) => {
-        onData(snapshot.docs.map(mapExpenseDoc), {
-          fromCache: snapshot.metadata.fromCache,
-        });
-      },
-      (error) => {
-        onError?.(error);
-      },
-    );
+    void getDb()
+      .then((db) => {
+        if (cancelled) {
+          return;
+        }
+
+        const q = query(
+          collection(db, "expenses"),
+          where("userId", "==", userId),
+          where("date", ">=", Timestamp.fromDate(startDate)),
+          where("date", "<=", Timestamp.fromDate(endDate)),
+          orderBy("date", "desc"),
+        );
+
+        unsubscribe = onSnapshot(
+          q,
+          { includeMetadataChanges: true },
+          (snapshot) => {
+            onData(snapshot.docs.map(mapExpenseDoc), {
+              fromCache: snapshot.metadata.fromCache,
+            });
+          },
+          (error) => {
+            onError?.(error);
+          },
+        );
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          onError?.(
+            error instanceof Error
+              ? error
+              : new Error("Failed to subscribe to expenses"),
+          );
+        }
+      });
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
   },
 
   async addExpense(userId: string, expense: ExpenseFormData) {
+    const db = await getDb();
     const { id, ...expenseWithoutId } = expense as any;
     const now = new Date();
     const expenseData = {
@@ -119,6 +145,7 @@ export const expenseService = {
   },
 
   async updateExpense(id: string, expense: Partial<ExpenseFormData>) {
+    const db = await getDb();
     const expenseRef = doc(db, "expenses", id);
     const docSnap = await getDoc(expenseRef);
     if (docSnap.exists()) {
@@ -138,6 +165,7 @@ export const expenseService = {
   },
 
   async deleteExpense(id: string) {
+    const db = await getDb();
     const expenseRef = doc(db, "expenses", id);
     await deleteDoc(expenseRef);
   },
@@ -147,6 +175,7 @@ export const expenseService = {
       return;
     }
 
+    const db = await getDb();
     const batchSize = 500;
     for (let i = 0; i < ids.length; i += batchSize) {
       const batch = writeBatch(db);
@@ -159,6 +188,7 @@ export const expenseService = {
   },
 
   async getCategories(userId: string) {
+    const db = await getDb();
     const categoriesRef = collection(db, `users/${userId}/categories`);
     const snapshot = await getDocs(categoriesRef);
     return snapshot.docs.map((doc) => ({
@@ -172,6 +202,7 @@ export const expenseService = {
     name: string,
     subcategories: string[] = []
   ) {
+    const db = await getDb();
     const now = Timestamp.fromDate(new Date());
     await addDoc(collection(db, `users/${userId}/categories`), {
       name,
@@ -182,6 +213,7 @@ export const expenseService = {
   },
 
   async getCashTransactions(userId: string) {
+    const db = await getDb();
     const cashRef = collection(db, "cashTransactions");
     const snapshot = await getDocs(
       query(cashRef, where("userId", "==", userId), orderBy("date", "desc"))
@@ -203,6 +235,7 @@ export const expenseService = {
     amount: number,
     description?: string
   ) {
+    const db = await getDb();
     const now = new Date();
     const cashData = {
       userId,

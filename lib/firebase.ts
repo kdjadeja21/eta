@@ -1,9 +1,12 @@
 import { initializeApp, getApps, getApp } from "firebase/app"
 import {
+  clearIndexedDbPersistence,
   getFirestore,
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  terminate,
+  type Firestore,
 } from "firebase/firestore"
 
 const firebaseConfig = {
@@ -34,6 +37,51 @@ function createDb() {
   }
 }
 
-const db = createDb()
+let db: Firestore = createDb()
+let cacheClearPromise: Promise<void> | null = null
 
-export { db }
+export async function getDb() {
+  while (cacheClearPromise) {
+    await cacheClearPromise
+  }
+  return db
+}
+
+async function clearAndReinitialize() {
+  const current = db
+
+  try {
+    await terminate(current)
+  } catch {
+    // Sign-out must not fail if Firestore is already terminated.
+  }
+
+  try {
+    await clearIndexedDbPersistence(current)
+  } catch {
+    // Ignore expected errors such as failed-precondition when another tab holds IndexedDB.
+  }
+
+  try {
+    db = createDb()
+  } catch {
+    // Keep sign-out from throwing if Firestore cannot be re-created.
+  }
+}
+
+export async function clearFirestoreCache() {
+  if (typeof window === "undefined") {
+    return
+  }
+
+  if (cacheClearPromise) {
+    return cacheClearPromise
+  }
+
+  cacheClearPromise = clearAndReinitialize()
+  try {
+    await cacheClearPromise
+  } finally {
+    cacheClearPromise = null
+  }
+}
