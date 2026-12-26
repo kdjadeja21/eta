@@ -468,15 +468,12 @@ body:has(.daily-shell) [data-sonner-toaster] {
   letter-spacing: -0.025em;
 }
 
-.daily-amount-ghost,
-.daily-amount-ghost * {
+.daily-amount-ghost {
   background-image: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--daily-ink) 32%, transparent) 0%,
-    color-mix(in srgb, var(--daily-ink) 32%, transparent) 38%,
-    var(--daily-ink) 50%,
-    color-mix(in srgb, var(--daily-ink) 32%, transparent) 62%,
-    color-mix(in srgb, var(--daily-ink) 32%, transparent) 100%
+    105deg,
+    color-mix(in srgb, var(--daily-ink) 22%, transparent) 25%,
+    color-mix(in srgb, var(--daily-ink) 72%, transparent) 50%,
+    color-mix(in srgb, var(--daily-ink) 22%, transparent) 75%
   );
   background-size: 220% 100%;
   background-clip: text;
