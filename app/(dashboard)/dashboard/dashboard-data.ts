@@ -108,19 +108,23 @@ export function countActiveFilters(filters: Filters) {
   return facets + (filters.min || filters.max ? 1 : 0);
 }
 
-const AMOUNT_QUERY = /^[\d.,\s₹$€£]+$/;
+const AMOUNT_QUERY = /^-?[\d.,\s₹$€£]+$/;
 
-/** Parse a search query as an amount when it looks numeric or currency-formatted. */
-function parseAmountQuery(needle: string) {
+/** Normalize an amount-like search query by stripping currency symbols, spaces, and commas. */
+function normalizeAmountQuery(needle: string) {
   if (!/\d/.test(needle) || !AMOUNT_QUERY.test(needle)) return null;
   const normalized = needle.replace(/[₹$€£,\s]/g, "");
-  if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
-  const value = Number(normalized);
-  return Number.isFinite(value) ? value : null;
+  if ((normalized.match(/\./g) ?? []).length > 1) return null;
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(normalized)) return null;
+  return normalized;
 }
 
-function amountMatchesQuery(amount: number, queryAmount: number) {
-  return amount === queryAmount || amount.toFixed(2) === queryAmount.toFixed(2);
+function amountMatchesQuery(amount: number, normalized: string) {
+  const value = normalized.startsWith("-") ? amount : Math.abs(amount);
+  return (
+    String(value).startsWith(normalized) ||
+    value.toFixed(2).startsWith(normalized)
+  );
 }
 
 export function filterExpenses(
@@ -129,7 +133,7 @@ export function filterExpenses(
   query = "",
 ) {
   const needle = query.trim().toLowerCase();
-  const queryAmount = parseAmountQuery(needle);
+  const amountQuery = normalizeAmountQuery(needle);
   const low = filters.min === "" ? -Infinity : Number(filters.min);
   const high = filters.max === "" ? Infinity : Number(filters.max);
 
@@ -161,7 +165,7 @@ export function filterExpenses(
 
     return (
       matchesText ||
-      (queryAmount !== null && amountMatchesQuery(expense.amount, queryAmount))
+      (amountQuery !== null && amountMatchesQuery(expense.amount, amountQuery))
     );
   });
 }
