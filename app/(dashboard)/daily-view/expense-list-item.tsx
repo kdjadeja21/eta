@@ -6,6 +6,10 @@ import { format } from "date-fns";
 import { Pencil, Trash2 } from "lucide-react";
 import { PendingSyncBadge } from "@/components/pending-sync-icon";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
+import {
+  markSwipeActionsHintSeen,
+  useSwipeActionsHint,
+} from "@/hooks/use-swipe-actions-hint";
 import { cn } from "@/lib/utils";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { useFormattedCurrency } from "@/lib/currency-utils";
@@ -70,6 +74,7 @@ export function ExpenseListItem({
     },
     [setOffset]
   );
+  const cancelPeek = useSwipeActionsHint(index === 0 && !disabled, setOffset);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -83,6 +88,7 @@ export function ExpenseListItem({
   }, [isOpen, snapTo]);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    cancelPeek();
     if (disabled || e.pointerType === "mouse") return;
     swipeRef.current = {
       startX: e.clientX,
@@ -127,6 +133,7 @@ export function ExpenseListItem({
     const s = swipeRef.current;
     swipeRef.current = null;
     if (!s || s.locked !== "h") return;
+    markSwipeActionsHintSeen();
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
@@ -166,7 +173,7 @@ export function ExpenseListItem({
     >
       <div
         ref={actionsRef}
-        className="absolute inset-y-0 right-0 flex origin-right items-center gap-1.5 pl-3 opacity-0 sm:hidden"
+        className="absolute inset-y-0 right-0 flex origin-right items-center gap-1.5 pl-3 opacity-0"
         style={{ width: ACTIONS_WIDTH }}
         aria-hidden={!isOpen}
       >

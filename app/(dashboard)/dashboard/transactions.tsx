@@ -30,6 +30,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
+import {
+  markSwipeActionsHintSeen,
+  useSwipeActionsHint,
+} from "@/hooks/use-swipe-actions-hint";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { useFormattedCurrency } from "@/lib/currency-utils";
 import { getExpenseTypeBadge } from "@/lib/expense-type-styles";
@@ -369,10 +373,11 @@ export function Transactions({
                 );
               })}
             </div>
-            {visible.map((row) => (
+            {visible.map((row, index) => (
               <MobileRow
                 key={row.id}
                 expense={row}
+                index={index}
                 checked={checked.has(row.id)}
                 onCheck={(on) => setRows([row.id], on)}
                 onEdit={onEdit}
@@ -692,12 +697,14 @@ function Row({
 
 function MobileRow({
   expense,
+  index,
   checked,
   onCheck,
   onEdit,
   onDelete,
 }: {
   expense: OptimisticExpense;
+  index: number;
   checked: boolean;
   onCheck: (checked: boolean) => void;
   onEdit: (expense: OptimisticExpense) => void;
@@ -740,6 +747,7 @@ function MobileRow({
     },
     [setOffset],
   );
+  const cancelPeek = useSwipeActionsHint(index === 0 && !disabled, setOffset);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -754,6 +762,7 @@ function MobileRow({
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     suppressClickRef.current = false;
+    cancelPeek();
     if (disabled || e.pointerType === "mouse") return;
     swipeRef.current = {
       startX: e.clientX,
@@ -799,6 +808,7 @@ function MobileRow({
     const s = swipeRef.current;
     swipeRef.current = null;
     if (!s || s.locked !== "h") return;
+    markSwipeActionsHintSeen();
     suppressClickRef.current = true;
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
