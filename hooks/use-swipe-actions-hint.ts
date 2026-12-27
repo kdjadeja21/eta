@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 
-const STORAGE_KEY = "eta:swipe-actions-hint-seen";
+const STORAGE_KEY = "eta:swipe-actions-hint-seen:v2";
+const SESSION_PEEK_KEY = "eta:swipe-actions-hint-peeked:v2";
 const PEEK_OFFSET = -104;
 const SETTLE_MS = 550;
 const PEEK_MS = 1200;
 const VISIBILITY_THRESHOLD = 0.6;
+
+let sessionPeeked = false;
 
 export function hasSeenSwipeActionsHint() {
   try {
@@ -24,9 +27,28 @@ export function markSwipeActionsHintSeen() {
   }
 }
 
+function hasPeekedThisSession() {
+  if (sessionPeeked) return true;
+  try {
+    return window.sessionStorage.getItem(SESSION_PEEK_KEY) === "1";
+  } catch {
+    return sessionPeeked;
+  }
+}
+
+function markPeekedThisSession() {
+  sessionPeeked = true;
+  try {
+    window.sessionStorage.setItem(SESSION_PEEK_KEY, "1");
+  } catch {
+    // In-memory fallback already records the peek for this visit.
+  }
+}
+
 function shouldPlaySwipeActionsHint() {
   if (typeof window === "undefined") return false;
   if (hasSeenSwipeActionsHint()) return false;
+  if (hasPeekedThisSession()) return false;
   if (!window.matchMedia("(max-width: 767px)").matches) return false;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     return false;
@@ -67,7 +89,7 @@ export function useSwipeActionsHint(
     const startSettleTimer = () => {
       const settleId = window.setTimeout(() => {
         if (!shouldPlaySwipeActionsHint()) return;
-        markSwipeActionsHintSeen();
+        markPeekedThisSession();
         peeking.current = true;
         setOffset(PEEK_OFFSET, true);
         const resetId = window.setTimeout(() => {

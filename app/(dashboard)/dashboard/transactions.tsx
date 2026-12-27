@@ -187,6 +187,11 @@ export function Transactions({
         <span className="min-w-7 rounded-[9px] bg-muted px-2 py-0.5 text-center text-sm font-bold text-muted-foreground">
           {rows.length}
         </span>
+        {rows.length > 0 && (
+          <p className="w-full text-xs text-muted-foreground md:hidden">
+            Swipe left to edit or delete
+          </p>
+        )}
         <div className="flex items-center gap-2 max-md:w-full md:ml-auto">
           <label className="flex h-10 min-w-0 items-center gap-2 rounded-xl border pl-3 text-muted-foreground max-md:flex-1 md:w-48">
             <Search className="size-4 shrink-0" aria-hidden />
