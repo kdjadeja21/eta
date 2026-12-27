@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuth, useSignIn, useUser } from "@clerk/nextjs";
 import { showSuccessToast } from "@/components/ui/toast";
+import { resetSwipeActionsHint } from "@/hooks/use-swipe-actions-hint";
 import { clearFirestoreCache } from "@/lib/firebase";
 
 export function AuthToast() {
@@ -47,6 +48,7 @@ export function AuthToast() {
       }
       // Handle sign out
       else if (lastAuthState === "signedIn" && !isSignedIn) {
+        resetSwipeActionsHint();
         void clearFirestoreCache();
         showSuccessToast("Signed out successfully", {
           description: "You've been securely logged out.",

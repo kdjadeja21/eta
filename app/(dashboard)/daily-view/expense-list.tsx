@@ -125,6 +125,12 @@ export function ExpenseList({
         </div>
       </div>
 
+      {!isLoading && expenses.length > 0 && (
+        <p className="mb-2 text-xs text-muted-foreground md:hidden">
+          Swipe left to edit or delete
+        </p>
+      )}
+
       <div data-day-motion>
         {isLoading ? (
           <ExpenseListSkeleton />
