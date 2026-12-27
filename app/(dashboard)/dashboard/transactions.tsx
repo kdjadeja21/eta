@@ -747,7 +747,11 @@ function MobileRow({
     },
     [setOffset],
   );
-  const cancelPeek = useSwipeActionsHint(index === 0 && !disabled, setOffset);
+  const cancelPeek = useSwipeActionsHint(
+    index === 0 && !disabled,
+    setOffset,
+    slideRef,
+  );
 
   useEffect(() => {
     if (!isOpen) return;
