@@ -70,7 +70,10 @@ export function useSwipeActionsHint(
 
     return () => {
       clearTimers();
-      peeking.current = false;
+      if (peeking.current) {
+        peeking.current = false;
+        setOffset(0, true);
+      }
     };
   }, [clearTimers, enabled, setOffset]);
 
