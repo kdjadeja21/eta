@@ -108,12 +108,28 @@ export function countActiveFilters(filters: Filters) {
   return facets + (filters.min || filters.max ? 1 : 0);
 }
 
+const AMOUNT_QUERY = /^[\d.,\s₹$€£]+$/;
+
+/** Parse a search query as an amount when it looks numeric or currency-formatted. */
+function parseAmountQuery(needle: string) {
+  if (!/\d/.test(needle) || !AMOUNT_QUERY.test(needle)) return null;
+  const normalized = needle.replace(/[₹$€£,\s]/g, "");
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
+
+function amountMatchesQuery(amount: number, queryAmount: number) {
+  return amount === queryAmount || amount.toFixed(2) === queryAmount.toFixed(2);
+}
+
 export function filterExpenses(
   expenses: OptimisticExpense[],
   filters: Filters,
   query = "",
 ) {
   const needle = query.trim().toLowerCase();
+  const queryAmount = parseAmountQuery(needle);
   const low = filters.min === "" ? -Infinity : Number(filters.min);
   const high = filters.max === "" ? Infinity : Number(filters.max);
 
@@ -130,7 +146,7 @@ export function filterExpenses(
     if (!matchesFacets) return false;
     if (!needle) return true;
 
-    return [
+    const matchesText = [
       expense.description,
       expense.category,
       expense.subcategory,
@@ -142,6 +158,11 @@ export function filterExpenses(
       .join(" ")
       .toLowerCase()
       .includes(needle);
+
+    return (
+      matchesText ||
+      (queryAmount !== null && amountMatchesQuery(expense.amount, queryAmount))
+    );
   });
 }
 
