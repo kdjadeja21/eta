@@ -27,6 +27,20 @@ export function markSwipeActionsHintSeen() {
   }
 }
 
+export function resetSwipeActionsHint() {
+  sessionPeeked = false;
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Storage can be unavailable in private browsing.
+  }
+  try {
+    window.sessionStorage.removeItem(SESSION_PEEK_KEY);
+  } catch {
+    // In-memory fallback is already cleared.
+  }
+}
+
 function hasPeekedThisSession() {
   if (sessionPeeked) return true;
   try {
