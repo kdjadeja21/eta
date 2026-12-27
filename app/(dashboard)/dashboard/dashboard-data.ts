@@ -108,12 +108,32 @@ export function countActiveFilters(filters: Filters) {
   return facets + (filters.min || filters.max ? 1 : 0);
 }
 
+const AMOUNT_QUERY = /^-?[\d.,\s₹$€£]+$/;
+
+/** Normalize an amount-like search query by stripping currency symbols, spaces, and commas. */
+function normalizeAmountQuery(needle: string) {
+  if (!/\d/.test(needle) || !AMOUNT_QUERY.test(needle)) return null;
+  const normalized = needle.replace(/[₹$€£,\s]/g, "");
+  if ((normalized.match(/\./g) ?? []).length > 1) return null;
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(normalized)) return null;
+  return normalized;
+}
+
+function amountMatchesQuery(amount: number, normalized: string) {
+  const value = normalized.startsWith("-") ? amount : Math.abs(amount);
+  return (
+    String(value).startsWith(normalized) ||
+    value.toFixed(2).startsWith(normalized)
+  );
+}
+
 export function filterExpenses(
   expenses: OptimisticExpense[],
   filters: Filters,
   query = "",
 ) {
   const needle = query.trim().toLowerCase();
+  const amountQuery = normalizeAmountQuery(needle);
   const low = filters.min === "" ? -Infinity : Number(filters.min);
   const high = filters.max === "" ? Infinity : Number(filters.max);
 
@@ -130,7 +150,7 @@ export function filterExpenses(
     if (!matchesFacets) return false;
     if (!needle) return true;
 
-    return [
+    const matchesText = [
       expense.description,
       expense.category,
       expense.subcategory,
@@ -142,6 +162,11 @@ export function filterExpenses(
       .join(" ")
       .toLowerCase()
       .includes(needle);
+
+    return (
+      matchesText ||
+      (amountQuery !== null && amountMatchesQuery(expense.amount, amountQuery))
+    );
   });
 }
 
