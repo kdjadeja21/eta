@@ -27,6 +27,13 @@ export function reduceOptimisticExpenses(
 ): OptimisticExpense[] {
   switch (action.type) {
     case "add":
+      if (current.some((expense) => expense.id === action.expense.id)) {
+        return current.map((expense) =>
+          expense.id === action.expense.id
+            ? { ...action.expense, pending: true }
+            : expense,
+        );
+      }
       return [action.expense, ...current];
     case "update":
       return current.map((expense) =>
