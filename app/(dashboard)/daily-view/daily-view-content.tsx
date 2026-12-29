@@ -249,7 +249,7 @@ export function DailyViewContent({
         applyOptimistic({ type: "add", expense: pendingExpense });
       }
       try {
-        await expenseService.addExpense(userId, expenseData);
+        await expenseService.addExpense(userId, expenseData, pendingExpense.id);
         showSuccessToast("Expense added successfully");
       } catch (error) {
         console.error("Error adding expense:", error);

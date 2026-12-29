@@ -237,7 +237,7 @@ function Dashboard({ userId }: { userId: string }) {
         applyOptimistic({ type: "add", expense: pendingExpense });
       }
       try {
-        await service.addExpense(userId, data);
+        await service.addExpense(userId, data, pendingExpense.id);
         showSuccessToast("Expense added successfully");
       } catch (error) {
         console.error("Error adding expense:", error);
@@ -266,7 +266,9 @@ function Dashboard({ userId }: { userId: string }) {
 
     try {
       await Promise.all(
-        data.map((expense) => service.addExpense(userId, expense))
+        data.map((expense) =>
+          service.addExpense(userId, expense, crypto.randomUUID()),
+        )
       );
       showSuccessToast("Bulk records added successfully.");
     } catch (error) {

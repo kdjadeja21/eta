@@ -2,6 +2,7 @@ import { getDb } from "./firebase";
 import {
   collection,
   addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   doc,
@@ -122,9 +123,9 @@ export const expenseService = {
     };
   },
 
-  async addExpense(userId: string, expense: ExpenseFormData) {
+  async addExpense(userId: string, expense: ExpenseFormData, id: string) {
     const db = await getDb();
-    const { id, ...expenseWithoutId } = expense as any;
+    const { id: _ignoredId, ...expenseWithoutId } = expense as any;
     const now = new Date();
     const expenseData = {
       ...expenseWithoutId,
@@ -134,10 +135,10 @@ export const expenseService = {
       updatedAt: Timestamp.fromDate(now),
     };
 
-    const docRef = await addDoc(collection(db, "expenses"), expenseData);
+    await setDoc(doc(db, "expenses", id), expenseData);
 
     return {
-      id: docRef.id,
+      id,
       ...expenseWithoutId,
       createdAt: now,
       updatedAt: now,

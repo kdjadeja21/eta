@@ -33,7 +33,7 @@ export default async function handler(
     // Insert expenses into the database
     await Promise.all(
       validatedExpenses.map((expense) =>
-        expenseService.addExpense(userId, expense)
+        expenseService.addExpense(userId, expense, crypto.randomUUID())
       )
     );
 
