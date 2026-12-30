@@ -226,6 +226,14 @@ body:has(.daily-shell) {
   );
 }
 
+.daily-delta-up {
+  color: color-mix(
+    in srgb,
+    color-mix(in srgb, #a3473f, #f4b2a8 var(--daily-ink-mix)),
+    color-mix(in srgb, #102d2c, #f2f6fb var(--daily-ink-mix)) var(--daily-horizon, 0%)
+  );
+}
+
 /* Darkens the sky behind light text while the sun is near the ridge. */
 .daily-shade {
   position: absolute;
