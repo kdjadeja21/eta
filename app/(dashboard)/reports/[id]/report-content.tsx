@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { expenseService } from "@/lib/expense-service";
 import { reportService, type Report } from "@/lib/report-service";
-import { getMonthDateRange } from "@/lib/report-month-utils";
+import { getServerMonthDateRange } from "@/lib/report-month-utils";
 import {
   buildDayGrid,
   deriveHighlights,
@@ -99,9 +99,8 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
     let cancelled = false;
     const check = async () => {
       try {
-        const { monthStart, monthEnd } = getMonthDateRange(
+        const { monthStart, monthEnd } = getServerMonthDateRange(
           report.month,
-          new Date(),
           reportMonthTimezoneOffset(report.month),
         );
         const expenses = await expenseService.getExpenses(
@@ -345,7 +344,11 @@ function ReportBody({
         highlights={deriveHighlights(summary, report.month)}
         summary={summary}
       />
-      <FixedVsNewSection userId={userId} reportMonth={report.month} />
+      <FixedVsNewSection
+        key={report.generatedAt.getTime()}
+        userId={userId}
+        reportMonth={report.month}
+      />
       <ReportColumns>
         <SpendingCalendar cells={buildDayGrid(report.month, summary.dailyTotals)} />
         <NeedsWantsGauge

@@ -40,6 +40,25 @@ export function getMonthDateRange(
   return { monthStart, monthEnd, monthLabel, refDate };
 }
 
+/**
+ * Month bounds as the generate API computes them on a UTC server.
+ * `getMonthDateRange` uses local midnight, so calling it in the browser would
+ * apply `timezoneOffsetMinutes` on top of the runtime zone.
+ */
+export function getServerMonthDateRange(
+  month: string,
+  timezoneOffsetMinutes = 0,
+) {
+  const [year, monthNum] = month.split("-").map(Number);
+  const tzOffsetMs = timezoneOffsetMinutes * 60 * 1000;
+  return {
+    monthStart: new Date(Date.UTC(year, monthNum - 1, 1) + tzOffsetMs),
+    monthEnd: new Date(
+      Date.UTC(year, monthNum, 0, 23, 59, 59, 999) + tzOffsetMs,
+    ),
+  };
+}
+
 export function buildReportMonthOptions(count = 12, date = new Date()) {
   const options: { value: string; label: string }[] = [];
 
