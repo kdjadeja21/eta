@@ -3,7 +3,7 @@ import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
 import type { Report } from "./report-service";
 import type { NeedsWantsVerdict, MoMComparison } from "./report-insights";
-import { weekdayBreakdown } from "./report-insights";
+import { weekdayBreakdown, buildDayGrid } from "./report-insights";
 import { CURRENCY_MAP } from "./utils";
 
 // ─── String sanitisation ──────────────────────────────────────────────────────
@@ -507,8 +507,11 @@ export function generateReportPdf(
       .sort((a, b) => b.amount - a.amount)
       .slice(0, 5);
 
-    const activeDays = summary.dailyTotals.filter((d) => d.amount > 0).length;
-    const totalDays = summary.dailyTotals.length;
+    const monthDays = buildDayGrid(report.month, summary.dailyTotals).filter(
+      (cell) => !cell.isPadding
+    );
+    const activeDays = monthDays.filter((d) => d.amount > 0).length;
+    const totalDays = monthDays.length;
 
     normal(doc);
     doc.setFontSize(8);
