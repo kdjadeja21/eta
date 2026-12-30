@@ -23,7 +23,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { month, timezoneOffset } = body as { month: string; timezoneOffset?: number };
+    const { month, timezoneOffset, regenerate } = body as {
+      month: string;
+      timezoneOffset?: number;
+      regenerate?: boolean;
+    };
 
     if (!month || !/^\d{4}-\d{2}$/.test(month)) {
       return NextResponse.json(
@@ -45,7 +49,7 @@ export async function POST(req: NextRequest) {
     const existing = await reportService.getReportByMonth(userId, month);
     const regeneratingCurrentMonth = isCurrentMonth(month);
 
-    if (existing && !regeneratingCurrentMonth) {
+    if (existing && !regeneratingCurrentMonth && regenerate !== true) {
       return NextResponse.json({ reportId: existing.id, existing: true });
     }
 

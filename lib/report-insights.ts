@@ -415,3 +415,52 @@ function labeledGroup(raw: string | undefined, emptyLabel: string): { key: strin
   if (!cleaned) return { key: "", label: emptyLabel };
   return { key: cleaned.toLowerCase(), label: cleaned };
 }
+
+// ─── Outdated report detection ────────────────────────────────────────────────
+
+export interface ReportStalenessExpense {
+  amount: number;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+function timestampMs(value: Date | undefined | null): number | null {
+  if (!value) return null;
+  const ms = value instanceof Date ? value.getTime() : new Date(value).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function moneyEquals(a: number, b: number): boolean {
+  return Math.round(a * 100) === Math.round(b * 100);
+}
+
+/**
+ * True when this month's live expenses no longer match the saved report.
+ * Timestamp checks catch edits that keep the same total and count; total/count
+ * checks catch deletions, moves, and expenses that lack timestamps.
+ * AI categorization during generation writes `updatedAt` before `generatedAt`,
+ * so a freshly generated report stays current.
+ */
+export function isReportOutdated(
+  report: Pick<Report, "generatedAt" | "summary">,
+  expenses: ReportStalenessExpense[],
+): boolean {
+  const generatedAtMs = timestampMs(report.generatedAt);
+  if (generatedAtMs !== null) {
+    for (const expense of expenses) {
+      const createdAtMs = timestampMs(expense.createdAt);
+      const updatedAtMs = timestampMs(expense.updatedAt);
+      if (
+        (createdAtMs !== null && createdAtMs > generatedAtMs) ||
+        (updatedAtMs !== null && updatedAtMs > generatedAtMs)
+      ) {
+        return true;
+      }
+    }
+  }
+
+  const currentTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const savedTotal = report.summary?.totalSpent ?? 0;
+  const savedCount = report.summary?.transactionCount ?? 0;
+  return expenses.length !== savedCount || !moneyEquals(currentTotal, savedTotal);
+}

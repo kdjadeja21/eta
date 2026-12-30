@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Lightbulb, Trash2 } from "lucide-react";
+import { ArrowLeft, Lightbulb, Loader2, Trash2 } from "lucide-react";
 import { PageHero } from "@/components/sky/page-hero";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,13 +16,16 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import { expenseService } from "@/lib/expense-service";
 import { reportService, type Report } from "@/lib/report-service";
+import { getMonthDateRange } from "@/lib/report-month-utils";
 import {
   buildDayGrid,
   deriveHighlights,
   needsWantsVerdict,
   compareReports,
   weekdayBreakdown,
+  isReportOutdated,
 } from "@/lib/report-insights";
 import { ReportHero } from "./report-hero";
 import { ReportColumns, ReportSection } from "./report-section";
@@ -53,6 +56,9 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
   const [error, setError] = useState<string | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isOutdated, setIsOutdated] = useState(false);
+  const [isRegenerating, setIsRegenerating] = useState(false);
+  const [regenerateError, setRegenerateError] = useState<string | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -63,6 +69,7 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
           return;
         }
         setReport(r);
+        setError(null);
 
         // Best-effort load of previous month
         const [y, m] = r.month.split("-").map(Number);
@@ -83,6 +90,37 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
     load();
   }, [reportId, userId]);
 
+  useEffect(() => {
+    if (!report) {
+      setIsOutdated(false);
+      return;
+    }
+
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const { monthStart, monthEnd } = getMonthDateRange(
+          report.month,
+          new Date(),
+          reportMonthTimezoneOffset(report.month),
+        );
+        const expenses = await expenseService.getExpenses(
+          userId,
+          monthStart,
+          monthEnd,
+        );
+        if (!cancelled) setIsOutdated(isReportOutdated(report, expenses));
+      } catch {
+        if (!cancelled) setIsOutdated(false);
+      }
+    };
+
+    check();
+    return () => {
+      cancelled = true;
+    };
+  }, [report, userId]);
+
   const loaded = !isLoading && !error ? report : null;
   // Derive everything client-side — no extra Firestore calls
   const comparison =
@@ -97,6 +135,50 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
     } catch {
       setIsDeleting(false);
       setShowDeleteDialog(false);
+    }
+  };
+
+  const handleRegenerate = async () => {
+    if (!report || isRegenerating) return;
+    setIsRegenerating(true);
+    setRegenerateError(null);
+    try {
+      const res = await fetch("/api/reports/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          month: report.month,
+          timezoneOffset: reportMonthTimezoneOffset(report.month),
+          regenerate: true,
+        }),
+      });
+      if (!res.ok) {
+        let message = "Failed to regenerate report";
+        try {
+          const data = await res.json();
+          message = data.error ?? message;
+        } catch {}
+        throw new Error(message);
+      }
+
+      const data = (await res.json()) as { reportId?: string };
+      const nextId = data.reportId ?? report.id;
+      if (nextId !== report.id) {
+        router.push(`/reports/${nextId}`);
+        return;
+      }
+
+      const refreshed = await reportService.getReport(nextId);
+      if (!refreshed || refreshed.userId !== userId) {
+        throw new Error("Failed to load the regenerated report");
+      }
+      setReport(refreshed);
+    } catch (err) {
+      setRegenerateError(
+        err instanceof Error ? err.message : "Failed to regenerate report",
+      );
+    } finally {
+      setIsRegenerating(false);
     }
   };
 
@@ -151,6 +233,14 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
         </div>
       )}
 
+      {loaded && isOutdated && (
+        <OutdatedReportNotice
+          isRegenerating={isRegenerating}
+          error={regenerateError}
+          onRegenerate={handleRegenerate}
+        />
+      )}
+
       {loaded && (
         <ReportBody
           report={loaded}
@@ -188,6 +278,51 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+function reportMonthTimezoneOffset(month: string): number {
+  const [year, monthNum] = month.split("-").map(Number);
+  return new Date(year, monthNum - 1, 15).getTimezoneOffset();
+}
+
+function OutdatedReportNotice({
+  isRegenerating,
+  error,
+  onRegenerate,
+}: {
+  isRegenerating: boolean;
+  error: string | null;
+  onRegenerate: () => void;
+}) {
+  return (
+    <div className="daily-wrap pt-4">
+      <div className="flex flex-col gap-3 rounded-2xl bg-muted p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm leading-relaxed">
+          Your expenses for this month have changed since this report was
+          generated. Regenerate it to see the latest numbers.
+        </p>
+        <Button
+          onClick={onRegenerate}
+          disabled={isRegenerating}
+          className="h-11 shrink-0 cursor-pointer rounded-full px-6 font-bold [text-shadow:none]"
+        >
+          {isRegenerating ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+              Regenerating…
+            </>
+          ) : (
+            "Regenerate"
+          )}
+        </Button>
+      </div>
+      {error && (
+        <p className="mt-2 text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
