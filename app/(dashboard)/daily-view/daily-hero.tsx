@@ -4,6 +4,7 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Sprout,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
@@ -135,18 +136,27 @@ function Comparison({
   const reference = viewingToday ? "yesterday" : "the day before";
   switch (trend.kind) {
     case "no-previous-spending":
-      return <>No spending {reference}</>;
+      return (
+        <>
+          <Sprout className="daily-delta size-[18px] shrink-0" aria-hidden />
+          <span>
+            <b className="daily-delta">No spending</b> {reference}
+          </span>
+        </>
+      );
     case "change": {
       const { percent } = trend;
       if (percent === 0) return <>Same as {reference}</>;
 
-      const Icon = percent > 0 ? TrendingUp : TrendingDown;
+      const rising = percent > 0;
+      const Icon = rising ? TrendingUp : TrendingDown;
+      const deltaClass = rising ? "daily-delta-up" : "daily-delta";
       return (
         <>
-          <Icon className="daily-delta size-[18px] shrink-0" aria-hidden />
+          <Icon className={`${deltaClass} size-[18px] shrink-0`} aria-hidden />
           <span>
-            <b className="daily-delta">
-              {Math.abs(percent)}% {percent > 0 ? "more" : "less"}
+            <b className={deltaClass}>
+              {Math.abs(percent)}% {rising ? "more" : "less"}
             </b>{" "}
             than {reference}
           </span>
