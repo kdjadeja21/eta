@@ -408,9 +408,13 @@ export function AddExpenseDialog({
                               <CustomCreatableSelect
                                 isClearable
                                 menuPlacement="auto"
-                                onChange={(option: any) =>
-                                  field.onChange(option?.value ?? "")
-                                }
+                                onChange={(option: any) => {
+                                  const nextCategory = option?.value ?? "";
+                                  if (nextCategory !== field.value) {
+                                    form.setValue("subcategory", "");
+                                  }
+                                  field.onChange(nextCategory);
+                                }}
                                 value={
                                   field.value
                                     ? {
