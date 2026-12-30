@@ -42,11 +42,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-const AddExpenseDialog = dynamic(
-  () =>
-    import("../dashboard/add-expense-dialog").then((m) => m.AddExpenseDialog),
-  { ssr: false },
-);
+const loadAddExpenseDialog = () =>
+  import("../dashboard/add-expense-dialog").then((m) => m.AddExpenseDialog);
+const AddExpenseDialog = dynamic(loadAddExpenseDialog, { ssr: false });
 import { AmountPrivacyProvider } from "@/components/amount-privacy";
 import { DailyHero } from "./daily-hero";
 import { ExpenseList } from "./expense-list";
@@ -163,6 +161,10 @@ export function DailyViewContent({
   }
   const openAddExpense = useCallback(() => setIsAddOpen(true), []);
   useRegisterMobileAddExpense(openAddExpense);
+
+  useEffect(() => {
+    void loadAddExpenseDialog().catch(() => undefined);
+  }, []);
 
   const today = new Date();
   const canGoNext = !isSameDay(selectedDate, today);
