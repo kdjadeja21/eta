@@ -33,10 +33,8 @@ export function summarizeDay(expenses: Expense[]) {
   const byType = new Map<ExpenseType, number>();
 
   for (const expense of expenses) {
-    const category = expense.category?.trim();
-    if (category) {
-      byCategory.set(category, (byCategory.get(category) ?? 0) + expense.amount);
-    }
+    const category = labeledAmount(expense.category, "Uncategorised");
+    byCategory.set(category, (byCategory.get(category) ?? 0) + expense.amount);
     const method = labeledAmount(expense.paidBy, "Unspecified");
     byPaymentMethod.set(method, (byPaymentMethod.get(method) ?? 0) + expense.amount);
     byType.set(expense.type, (byType.get(expense.type) ?? 0) + expense.amount);
@@ -45,6 +43,9 @@ export function summarizeDay(expenses: Expense[]) {
   const categories = [...byCategory.entries()]
     .map(([category, amount]) => ({ category, amount }))
     .sort((a, b) => b.amount - a.amount);
+  const namedCategories = categories.filter(
+    ({ category }) => category !== "Uncategorised",
+  );
 
   const paymentMethods = [...byPaymentMethod.entries()]
     .map(([method, amount]) => ({ method, amount }))
@@ -59,7 +60,7 @@ export function summarizeDay(expenses: Expense[]) {
     categories,
     paymentMethods,
     types,
-    topCategory: categories[0] ?? null,
+    topCategory: namedCategories[0] ?? null,
     transactionCount: expenses.length,
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCurrency } from "@/components/currency-context";
 import { cn } from "@/lib/utils";
 
 interface AmountInputProps {
@@ -10,14 +11,16 @@ interface AmountInputProps {
   autoFocus?: boolean;
 }
 
-function formatText(raw: string): string {
+function formatText(raw: string, currencyName: string): string {
   if (raw === "") return "";
   const [intPart, decPart] = raw.split(".");
-  const formattedInt = intPart === "" ? "0" : Number(intPart).toLocaleString("en-IN");
+  const locale = currencyName === "INR" ? "en-IN" : "en-US";
+  const formattedInt = intPart === "" ? "0" : Number(intPart).toLocaleString(locale);
   return decPart === undefined ? formattedInt : `${formattedInt}.${decPart}`;
 }
 
 export function AmountInput({ value, onChange, invalid, autoFocus }: AmountInputProps) {
+  const { currency } = useCurrency();
   const [raw, setRaw] = useState(value === undefined ? "" : String(value));
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -55,7 +58,7 @@ export function AmountInput({ value, onChange, invalid, autoFocus }: AmountInput
       )}
       data-invalid={invalid ? "true" : undefined}
     >
-      <span className="text-3xl font-semibold text-muted-foreground">₹</span>
+      <span className="text-3xl font-semibold text-muted-foreground">{currency.symbol}</span>
       <input
         ref={inputRef}
         type="text"
@@ -64,7 +67,7 @@ export function AmountInput({ value, onChange, invalid, autoFocus }: AmountInput
         aria-label="Amount"
         aria-invalid={invalid}
         placeholder="0"
-        value={formatText(raw)}
+        value={formatText(raw, currency.name)}
         onChange={handleChange}
         className="w-full max-w-[14rem] bg-transparent text-center text-5xl font-bold tracking-tight outline-none placeholder:text-muted-foreground/40"
       />

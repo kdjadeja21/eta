@@ -21,7 +21,10 @@ export function DailySidePanel({
 }: DailySidePanelProps) {
   const formatCurrency = useFormattedCurrency();
   const { categories, paymentMethods, types } = summarizeDay(expenses);
-  const showPaymentMethods = categories.length === 0 && paymentMethods.length > 0;
+  const hasNamedCategory = categories.some(
+    ({ category }) => category !== "Uncategorised",
+  );
+  const showPaymentMethods = !hasNamedCategory && paymentMethods.length > 0;
 
   return (
     <aside data-day-motion className="hidden rounded-[20px] border p-6 md:block">

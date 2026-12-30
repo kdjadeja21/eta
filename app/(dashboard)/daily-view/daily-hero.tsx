@@ -16,10 +16,14 @@ import { SkyLandscape } from "@/components/sky/landscape";
 import type { DaySwipeHandlers } from "./use-day-swipe";
 import { WeeklyFastDayMessage } from "./weekly-fast-day-message";
 
+export type DailyTrend =
+  | { kind: "change"; percent: number }
+  | { kind: "no-previous-spending" };
+
 interface DailyHeroProps {
   selectedDate: Date;
   totalSpent: number;
-  trendPercent: number | null;
+  trend: DailyTrend | null;
   weeklyFastDayCount: number;
   isLoading: boolean;
   canGoNext: boolean;
@@ -39,7 +43,7 @@ function dateLabel(date: Date) {
 export function DailyHero({
   selectedDate,
   totalSpent,
-  trendPercent,
+  trend,
   weeklyFastDayCount,
   isLoading,
   canGoNext,
@@ -52,11 +56,11 @@ export function DailyHero({
   const viewingToday = isToday(selectedDate);
 
   const slides: InsightSlide[] = [];
-  if (!isLoading && trendPercent !== null) {
+  if (!isLoading && trend !== null) {
     slides.push({
       label: "Daily comparison",
       content: (
-        <Comparison percent={trendPercent} viewingToday={viewingToday} />
+        <Comparison trend={trend} viewingToday={viewingToday} />
       ),
     });
   }
@@ -122,25 +126,36 @@ export function DailyHero({
 }
 
 function Comparison({
-  percent,
+  trend,
   viewingToday,
 }: {
-  percent: number;
+  trend: DailyTrend;
   viewingToday: boolean;
 }) {
   const reference = viewingToday ? "yesterday" : "the day before";
-  if (percent === 0) return <>Same as {reference}</>;
+  switch (trend.kind) {
+    case "no-previous-spending":
+      return <>No spending {reference}</>;
+    case "change": {
+      const { percent } = trend;
+      if (percent === 0) return <>Same as {reference}</>;
 
-  const Icon = percent > 0 ? TrendingUp : TrendingDown;
-  return (
-    <>
-      <Icon className="daily-delta size-[18px] shrink-0" aria-hidden />
-      <span>
-        <b className="daily-delta">
-          {Math.abs(percent)}% {percent > 0 ? "more" : "less"}
-        </b>{" "}
-        than {reference}
-      </span>
-    </>
-  );
+      const Icon = percent > 0 ? TrendingUp : TrendingDown;
+      return (
+        <>
+          <Icon className="daily-delta size-[18px] shrink-0" aria-hidden />
+          <span>
+            <b className="daily-delta">
+              {Math.abs(percent)}% {percent > 0 ? "more" : "less"}
+            </b>{" "}
+            than {reference}
+          </span>
+        </>
+      );
+    }
+    default: {
+      const exhaustive: never = trend;
+      return exhaustive;
+    }
+  }
 }
