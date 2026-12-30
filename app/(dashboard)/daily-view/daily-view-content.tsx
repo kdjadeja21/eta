@@ -46,7 +46,7 @@ const loadAddExpenseDialog = () =>
   import("../dashboard/add-expense-dialog").then((m) => m.AddExpenseDialog);
 const AddExpenseDialog = dynamic(loadAddExpenseDialog, { ssr: false });
 import { AmountPrivacyProvider } from "@/components/amount-privacy";
-import { DailyHero } from "./daily-hero";
+import { DailyHero, type DailyTrend } from "./daily-hero";
 import { ExpenseList } from "./expense-list";
 import { useDaySwipe } from "./use-day-swipe";
 import { DailyDesktopLedger } from "./desktop/daily-desktop-ledger";
@@ -62,11 +62,14 @@ interface DailyViewContentProps {
   initialAddOpen?: boolean;
 }
 
-function calcTrendPercent(current: number, previous: number): number | null {
+function calcTrend(current: number, previous: number): DailyTrend | null {
   if (previous === 0) {
-    return current === 0 ? null : 100;
+    return current === 0 ? null : { kind: "no-previous-spending" };
   }
-  return Math.round(((current - previous) / previous) * 100);
+  return {
+    kind: "change",
+    percent: Math.round(((current - previous) / previous) * 100),
+  };
 }
 
 function getWeekWindow(selectedDate: Date) {
@@ -146,7 +149,7 @@ export function DailyViewContent({
     (sum, expense) => sum + expense.amount,
     0,
   );
-  const trendPercent = calcTrendPercent(totalSpent, yesterdayTotal);
+  const trend = calcTrend(totalSpent, yesterdayTotal);
   const weeklyFastDayCount = countCompletedExpenseFastDaysInWeek(
     weekExpenses,
     selectedDate,
@@ -300,7 +303,7 @@ export function DailyViewContent({
         <DailyHero
           selectedDate={selectedDate}
           totalSpent={totalSpent}
-          trendPercent={trendPercent}
+          trend={trend}
           weeklyFastDayCount={weeklyFastDayCount}
           isLoading={isLoading}
           canGoNext={canGoNext}
