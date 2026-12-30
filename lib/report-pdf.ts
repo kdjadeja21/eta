@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import type { Report } from "./report-service";
 import type { NeedsWantsVerdict, MoMComparison } from "./report-insights";
 import { weekdayBreakdown } from "./report-insights";
+import { CURRENCY_MAP } from "./utils";
 
 // ─── String sanitisation ──────────────────────────────────────────────────────
 // jsPDF's built-in fonts (Helvetica / Times / Courier) only cover Latin-1
@@ -11,13 +12,6 @@ import { weekdayBreakdown } from "./report-insights";
 // emojis, ₹ (U+20B9), ✦ (U+2726), etc. — either renders as a wrong glyph
 // or, worse, forces jsPDF into a spacing mode that letter-spaces subsequent
 // text in the same string.  Always call s() before every doc.text() call.
-
-const CURRENCY_MAP: Record<string, string> = {
-  "\u20B9": "Rs.", // ₹ → Rs.
-  "\u20AC": "EUR ", // € → EUR
-  "\u00A3": "GBP ", // £ (already Latin-1, but just in case)
-  "\u00A5": "JPY ", // ¥
-};
 
 function s(text: string): string {
   // 1. Replace known currency symbols with ASCII equivalents
