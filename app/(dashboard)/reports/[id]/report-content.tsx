@@ -207,7 +207,7 @@ function ReportBody({
   return (
     <div className="daily-wrap pb-6 md:pb-16">
       <InsightHighlights
-        highlights={deriveHighlights(summary, report.monthLabel)}
+        highlights={deriveHighlights(summary, report.month)}
         summary={summary}
       />
       <FixedVsNewSection userId={userId} reportMonth={report.month} />

@@ -59,17 +59,15 @@ export interface Highlight {
   text: string;
 }
 
-export function deriveHighlights(summary: ReportSummary, monthLabel: string): Highlight[] {
+export function deriveHighlights(summary: ReportSummary, month: string): Highlight[] {
   const chips: Highlight[] = [];
   const { byType, topCategories, dailyTotals, transactionCount, totalSpent, avgDaily, largestExpense, largestExpenseDescription } = summary;
 
-  const activeDays = dailyTotals.filter((d) => d.amount > 0).length;
-  const totalDays = dailyTotals.length > 0 ? (() => {
-    const dates = dailyTotals.map((d) => new Date(d.date));
-    const min = new Date(Math.min(...dates.map((d) => d.getTime())));
-    const max = new Date(Math.max(...dates.map((d) => d.getTime())));
-    return Math.round((max.getTime() - min.getTime()) / 86400000) + 1;
-  })() : 30;
+  const monthDays = buildDayGrid(month, dailyTotals).filter(
+    (cell) => !cell.isPadding
+  );
+  const activeDays = monthDays.filter((d) => d.amount > 0).length;
+  const totalDays = monthDays.length;
 
   const grandTotal = byType.need + byType.want + byType.not_sure;
 
