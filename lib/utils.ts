@@ -250,6 +250,22 @@ const EXPORT_COLUMNS = [
   { header: "Type", key: "type" },
 ];
 
+// jsPDF built-in fonts cannot render these currency symbols.
+export const CURRENCY_MAP: Record<string, string> = {
+  "\u20B9": "Rs.", // ₹ → Rs.
+  "\u20AC": "EUR ", // € → EUR
+  "\u00A3": "GBP ", // £ (already Latin-1, but just in case)
+  "\u00A5": "JPY ", // ¥
+};
+
+function replacePdfCurrencySymbols(text: string): string {
+  let out = text;
+  for (const [sym, rep] of Object.entries(CURRENCY_MAP)) {
+    out = out.split(sym).join(rep);
+  }
+  return out;
+}
+
 // --- Export Utilities ---
 
 /**
@@ -420,6 +436,9 @@ export async function exportToPDF({
           } catch {}
         } else if (key === "amount" && typeof value === "number") {
           value = formatCurrency ? formatCurrency(value) : value;
+          if (typeof value === "string") {
+            value = replacePdfCurrencySymbols(value);
+          }
         } else if (key === "type" && typeof value === "string") {
           value = formatExpenseType(value as ExpenseType);
         }
