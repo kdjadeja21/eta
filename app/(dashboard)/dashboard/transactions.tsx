@@ -851,7 +851,7 @@ function MobileRow({
   };
 
   return (
-    <div className="swipe-row relative overflow-hidden border-b">
+    <div className="swipe-row relative border-b">
       <SwipeActionsPanel ref={actionsRef} width={ACTIONS_WIDTH} open={isOpen}>
         <SwipeActionButton
           tone="edit"

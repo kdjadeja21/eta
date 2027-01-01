@@ -177,7 +177,7 @@ export function ExpenseListItem({
 
   return (
     <div
-      className="swipe-row relative overflow-hidden border-b animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
+      className="swipe-row relative border-b animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
       style={{ animationDelay: `${index * 40}ms`, animationDuration: "300ms" }}
     >
       <SwipeActionsPanel ref={actionsRef} width={ACTIONS_WIDTH} open={isOpen}>

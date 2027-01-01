@@ -68,11 +68,13 @@ export function SwipeActionButton({
   );
 }
 
+const reducedMotionQuery =
+  typeof window === "undefined"
+    ? null
+    : window.matchMedia("(prefers-reduced-motion: reduce)");
+
 function prefersReducedMotion() {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
+  return reducedMotionQuery?.matches === true;
 }
 
 export function syncSwipeRowLift(
