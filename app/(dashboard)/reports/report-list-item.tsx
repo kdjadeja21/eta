@@ -18,6 +18,7 @@ import {
 import {
   SwipeActionButton,
   SwipeActionsPanel,
+  syncSwipeRowLift,
 } from "@/components/swipe-row-actions";
 import {
   markSwipeActionsHintSeen,
@@ -64,6 +65,7 @@ export function ReportListItem({ report, index, onDelete }: ReportListItemProps)
     offsetRef.current = value;
     el.style.transition = animate ? SNAP_TRANSITION : "none";
     el.style.transform = `translate3d(${value}px, 0, 0)`;
+    syncSwipeRowLift(el, value, ACTIONS_WIDTH, animate);
     const actions = actionsRef.current;
     if (actions) {
       const progress = Math.min(1, Math.max(0, -value / ACTIONS_WIDTH));
@@ -190,7 +192,7 @@ export function ReportListItem({ report, index, onDelete }: ReportListItemProps)
 
   return (
     <li>
-      <div className="relative overflow-hidden md:hidden">
+      <div className="swipe-row relative overflow-hidden md:hidden">
         <SwipeActionsPanel ref={actionsRef} width={ACTIONS_WIDTH} open={isOpen}>
           <SwipeActionButton
             tone="delete"
@@ -210,7 +212,7 @@ export function ReportListItem({ report, index, onDelete }: ReportListItemProps)
           onPointerMove={handlePointerMove}
           onPointerUp={finishSwipe}
           onPointerCancel={finishSwipe}
-          className="relative bg-background will-change-transform"
+          className="swipe-row-slide relative bg-background will-change-transform"
           style={{ touchAction: "pan-y" }}
         >
           <Link

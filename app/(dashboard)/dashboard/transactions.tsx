@@ -26,6 +26,7 @@ import { PendingSyncIcon } from "@/components/pending-sync-icon";
 import {
   SwipeActionButton,
   SwipeActionsPanel,
+  syncSwipeRowLift,
 } from "@/components/swipe-row-actions";
 import {
   DropdownMenu,
@@ -738,6 +739,7 @@ function MobileRow({
     offsetRef.current = value;
     el.style.transition = animate ? SNAP_TRANSITION : "none";
     el.style.transform = `translate3d(${value}px, 0, 0)`;
+    syncSwipeRowLift(el, value, ACTIONS_WIDTH, animate);
     const actions = actionsRef.current;
     if (actions) {
       const progress = Math.min(1, Math.max(0, -value / ACTIONS_WIDTH));
@@ -849,7 +851,7 @@ function MobileRow({
   };
 
   return (
-    <div className="relative overflow-hidden border-b">
+    <div className="swipe-row relative overflow-hidden border-b">
       <SwipeActionsPanel ref={actionsRef} width={ACTIONS_WIDTH} open={isOpen}>
         <SwipeActionButton
           tone="edit"
@@ -875,7 +877,7 @@ function MobileRow({
         onPointerUp={finishSwipe}
         onPointerCancel={finishSwipe}
         className={cn(
-          "relative will-change-transform",
+          "swipe-row-slide relative will-change-transform",
           checked ? "bg-muted" : "bg-background",
         )}
         style={{ touchAction: disabled ? "auto" : "pan-y" }}
