@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
+import "./swipe-row-actions.css";
 
 interface SwipeActionsPanelProps extends HTMLAttributes<HTMLDivElement> {
   width: number;
@@ -18,7 +19,10 @@ export function SwipeActionsPanel({
   return (
     <div
       ref={ref}
-      className={cn("absolute inset-y-0 right-0 flex opacity-0", className)}
+      className={cn(
+        "swipe-actions-panel absolute inset-y-0 right-0 flex opacity-0",
+        className,
+      )}
       style={{ ...style, width }}
       aria-hidden={!open}
       {...props}
@@ -35,9 +39,9 @@ interface SwipeActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 function swipeActionToneClass(tone: SwipeActionTone) {
   switch (tone) {
     case "edit":
-      return "bg-accent text-accent-foreground";
+      return "swipe-action-edit";
     case "delete":
-      return "bg-destructive/10 text-destructive";
+      return "swipe-action-delete";
     default: {
       const exhaustive: never = tone;
       return exhaustive;
@@ -55,11 +59,36 @@ export function SwipeActionButton({
     <button
       type={type}
       className={cn(
-        "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none text-[12px] font-bold",
+        "swipe-action-btn flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none text-[12px] font-bold",
         swipeActionToneClass(tone),
         className,
       )}
       {...props}
     />
   );
+}
+
+function prefersReducedMotion() {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
+export function syncSwipeRowLift(
+  slide: HTMLElement,
+  offset: number,
+  actionsWidth: number,
+  animate: boolean,
+) {
+  const row = slide.parentElement;
+  if (!row) return;
+
+  const progress = Math.min(1, Math.max(0, -offset / actionsWidth));
+  const reduceMotion = prefersReducedMotion();
+  const lift = reduceMotion && animate ? (progress >= 0.5 ? 1 : 0) : progress;
+
+  row.dataset.swipeAnimate = animate && !reduceMotion ? "true" : "false";
+  row.style.setProperty("--swipe-lift", String(lift));
+  row.style.zIndex = lift > 0 ? "1" : "";
 }

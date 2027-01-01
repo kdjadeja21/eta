@@ -8,6 +8,7 @@ import { PendingSyncBadge } from "@/components/pending-sync-icon";
 import {
   SwipeActionButton,
   SwipeActionsPanel,
+  syncSwipeRowLift,
 } from "@/components/swipe-row-actions";
 import type { OptimisticExpense } from "@/hooks/use-optimistic-expenses";
 import {
@@ -62,6 +63,7 @@ export function ExpenseListItem({
     offsetRef.current = value;
     el.style.transition = animate ? SNAP_TRANSITION : "none";
     el.style.transform = `translate3d(${value}px, 0, 0)`;
+    syncSwipeRowLift(el, value, ACTIONS_WIDTH, animate);
     const actions = actionsRef.current;
     if (actions) {
       const progress = Math.min(1, Math.max(0, -value / ACTIONS_WIDTH));
@@ -175,7 +177,7 @@ export function ExpenseListItem({
 
   return (
     <div
-      className="relative overflow-hidden border-b animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
+      className="swipe-row relative overflow-hidden border-b animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
       style={{ animationDelay: `${index * 40}ms`, animationDuration: "300ms" }}
     >
       <SwipeActionsPanel ref={actionsRef} width={ACTIONS_WIDTH} open={isOpen}>
@@ -202,7 +204,7 @@ export function ExpenseListItem({
         onPointerMove={handlePointerMove}
         onPointerUp={finishSwipe}
         onPointerCancel={finishSwipe}
-        className="relative bg-background will-change-transform"
+        className="swipe-row-slide relative bg-background will-change-transform"
         style={{ touchAction: disabled ? "auto" : "pan-y" }}
       >
     <article className="flex items-center gap-3 py-4">
