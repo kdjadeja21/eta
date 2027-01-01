@@ -1,15 +1,20 @@
+"use client";
+
+import { useAmountPrivacy } from "@/components/amount-privacy";
 import { useFormattedCurrency } from "@/lib/currency-utils";
-import type { Highlight } from "@/lib/report-insights";
+import { deriveHighlights } from "@/lib/report-insights";
 import type { ReportSummary } from "@/lib/report-service";
 import { ReportSection } from "./report-section";
 
 interface InsightHighlightsProps {
-  highlights: Highlight[];
   summary: ReportSummary;
+  month: string;
 }
 
-export function InsightHighlights({ highlights, summary }: InsightHighlightsProps) {
+export function InsightHighlights({ summary, month }: InsightHighlightsProps) {
   const formatCurrency = useFormattedCurrency();
+  const { isHidden } = useAmountPrivacy();
+  const highlights = deriveHighlights(summary, month, isHidden);
 
   return (
     <div className="border-b">

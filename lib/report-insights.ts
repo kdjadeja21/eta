@@ -59,7 +59,11 @@ export interface Highlight {
   text: string;
 }
 
-export function deriveHighlights(summary: ReportSummary, month: string): Highlight[] {
+export function deriveHighlights(
+  summary: ReportSummary,
+  month: string,
+  hideAmounts = false,
+): Highlight[] {
   const chips: Highlight[] = [];
   const { byType, topCategories, dailyTotals, transactionCount, totalSpent, avgDaily, largestExpense, largestExpenseDescription } = summary;
 
@@ -90,7 +94,10 @@ export function deriveHighlights(summary: ReportSummary, month: string): Highlig
 
   if (transactionCount > 0 && totalSpent > 0) {
     const avgTxn = totalSpent / transactionCount;
-    chips.push({ emoji: "🧾", text: `${transactionCount} transactions · avg ${_compact(avgTxn)} each` });
+    chips.push({
+      emoji: "🧾",
+      text: `${transactionCount} transactions · avg ${hideAmounts ? "••••" : _compact(avgTxn)} each`,
+    });
   }
 
   if (largestExpense > 0 && largestExpenseDescription) {

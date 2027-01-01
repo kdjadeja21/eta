@@ -3,6 +3,7 @@
 import { format } from "date-fns";
 import { Minus, Sparkles, TrendingDown, TrendingUp } from "lucide-react";
 import CountUp from "@/components/count-up";
+import { PrivacyToggle } from "@/components/sky/hero-controls";
 import type { Report } from "@/lib/report-service";
 import type { MoMComparison, Trend } from "@/lib/report-insights";
 
@@ -17,12 +18,15 @@ export function ReportHero({ report, comparison }: ReportHeroProps) {
   return (
     <>
       <h1 className="daily-display text-3xl md:text-5xl">{report.monthLabel}</h1>
-      <p
-        className="daily-numeric mt-1 text-5xl leading-tight tracking-[-0.065em] md:text-7xl"
-        aria-label="Total spent"
-      >
-        <CountUp end={summary.totalSpent} duration={600} dimDecimals />
-      </p>
+      <div className="mt-1 flex items-center gap-2.5">
+        <p
+          className="daily-numeric text-5xl leading-tight tracking-[-0.065em] md:text-7xl"
+          aria-label="Total spent"
+        >
+          <CountUp end={summary.totalSpent} duration={600} dimDecimals />
+        </p>
+        <PrivacyToggle />
+      </div>
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm md:text-base">
         {comparison && (
           <span className="daily-step inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-bold">

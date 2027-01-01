@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Lightbulb, Loader2, Trash2 } from "lucide-react";
+import { useAmountPrivacy } from "@/components/amount-privacy";
 import { PageHero } from "@/components/sky/page-hero";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,6 @@ import { reportService, type Report } from "@/lib/report-service";
 import { getServerMonthDateRange } from "@/lib/report-month-utils";
 import {
   buildDayGrid,
-  deriveHighlights,
   needsWantsVerdict,
   compareReports,
   weekdayBreakdown,
@@ -280,6 +280,15 @@ export function ReportContent({ reportId, userId }: ReportContentProps) {
   );
 }
 
+function AiInsights({ text }: { text: string }) {
+  const { isHidden } = useAmountPrivacy();
+  const display = isHidden
+    ? text.replace(/(?:₹|\$|€|£|Rs\.?\s?)\s*[\d,]+(?:\.\d+)?/gi, "••••")
+    : text;
+
+  return <p className="max-w-3xl leading-relaxed">{display}</p>;
+}
+
 function reportMonthTimezoneOffset(month: string): number {
   const [year, monthNum] = month.split("-").map(Number);
   return new Date(year, monthNum - 1, 15).getTimezoneOffset();
@@ -340,10 +349,7 @@ function ReportBody({
 
   return (
     <div className="daily-wrap pb-6 md:pb-16">
-      <InsightHighlights
-        highlights={deriveHighlights(summary, report.month)}
-        summary={summary}
-      />
+      <InsightHighlights summary={summary} month={report.month} />
       <FixedVsNewSection
         key={report.generatedAt.getTime()}
         userId={userId}
@@ -369,7 +375,7 @@ function ReportBody({
             title="AI insights"
             action={<Lightbulb className="size-6 text-primary" aria-hidden />}
           >
-            <p className="max-w-3xl leading-relaxed">{report.aiInsights}</p>
+            <AiInsights text={report.aiInsights} />
           </ReportSection>
         </div>
       )}

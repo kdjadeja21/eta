@@ -136,6 +136,22 @@
   to { transform: translateX(250%); }
 }
 
+.report-generate-pulse {
+  animation: report-generate-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes report-generate-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.72; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-indeterminate,
+  .report-generate-pulse {
+    animation: none;
+  }
+}
+
 /* Sky theme. Set on the body so portaled pop-ups and toasts share it. */
 body:has(.daily-shell) {
   --daily-gutter: 5.25vw;
