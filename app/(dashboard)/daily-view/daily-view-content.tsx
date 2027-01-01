@@ -45,7 +45,6 @@ import {
 const loadAddExpenseDialog = () =>
   import("../dashboard/add-expense-dialog").then((m) => m.AddExpenseDialog);
 const AddExpenseDialog = dynamic(loadAddExpenseDialog, { ssr: false });
-import { AmountPrivacyProvider } from "@/components/amount-privacy";
 import { DailyHero, type DailyTrend } from "./daily-hero";
 import { ExpenseList } from "./expense-list";
 import { useDaySwipe } from "./use-day-swipe";
@@ -298,7 +297,7 @@ export function DailyViewContent({
   };
 
   return (
-    <AmountPrivacyProvider>
+    <>
       <div ref={rootRef} className="overflow-x-clip">
         <DailyHero
           selectedDate={selectedDate}
@@ -398,6 +397,6 @@ export function DailyViewContent({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </AmountPrivacyProvider>
+    </>
   );
 }

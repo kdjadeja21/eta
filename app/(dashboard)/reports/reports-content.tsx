@@ -8,9 +8,9 @@ import {
   Calendar,
   FileBarChart2,
   Sparkles,
-  Trash2,
 } from "lucide-react";
 import { PageHero } from "@/components/sky/page-hero";
+import { PrivacyToggle } from "@/components/sky/hero-controls";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -29,17 +29,17 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import { showErrorToast } from "@/components/ui/toast";
 import { reportService, type Report } from "@/lib/report-service";
-import { useFormattedCurrency } from "@/lib/currency-utils";
 import { buildReportMonthOptions } from "@/lib/report-month-utils";
 import { GenerateReportProgress } from "./generate-report-progress";
+import { ReportListItem } from "./report-list-item";
 
 interface ReportsContentProps {
   userId: string;
 }
 
 export function ReportsContent({ userId }: ReportsContentProps) {
-  const formatCurrency = useFormattedCurrency();
   const monthOptions = buildReportMonthOptions();
   const [selectedMonth, setSelectedMonth] = useState(monthOptions[0].value);
   const [pastReports, setPastReports] = useState<Report[]>([]);
@@ -82,9 +82,11 @@ export function ReportsContent({ userId }: ReportsContentProps) {
     try {
       await reportService.deleteReport(deleteTarget.id);
       setPastReports((prev) => prev.filter((r) => r.id !== deleteTarget.id));
+      setDeleteTarget(null);
+    } catch {
+      showErrorToast("Failed to delete report");
     } finally {
       setIsDeleting(false);
-      setDeleteTarget(null);
     }
   };
 
@@ -99,10 +101,15 @@ export function ReportsContent({ userId }: ReportsContentProps) {
       )}
 
       <PageHero>
-        <h1 className="daily-display text-4xl md:text-6xl">Monthly reports</h1>
-        <p className="mt-1 text-sm md:text-base">
-          AI-powered insights into your monthly spending
-        </p>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="daily-display text-4xl md:text-6xl">Monthly reports</h1>
+            <p className="mt-1 text-sm md:text-base">
+              AI-powered insights into your monthly spending
+            </p>
+          </div>
+          <PrivacyToggle />
+        </div>
         <div className="mt-4 flex flex-wrap items-center gap-2.5">
           <Select value={selectedMonth} onValueChange={setSelectedMonth}>
             <SelectTrigger
@@ -179,49 +186,21 @@ export function ReportsContent({ userId }: ReportsContentProps) {
             </p>
           </div>
         ) : (
-          <ul className="divide-y">
-            {pastReports.map((report) => {
-              const top = report.summary.topCategories?.[0];
-              const count = report.summary.transactionCount;
-
-              return (
-                <li key={report.id} className="group flex items-center gap-1">
-                  <Link
-                    href={`/reports/${report.id}`}
-                    className="flex min-w-0 flex-1 items-center justify-between gap-4 py-4 transition-colors hover:text-primary"
-                  >
-                    <span className="min-w-0">
-                      <span className="daily-display block text-lg md:text-xl">
-                        {report.monthLabel}
-                      </span>
-                      <span className="block truncate text-[13px] text-muted-foreground">
-                        {top
-                          ? `Top: ${top.category} (${formatCurrency(top.amount)})`
-                          : `Generated ${format(report.generatedAt, "MMM dd, yyyy")}`}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="daily-numeric block text-lg md:text-xl">
-                        {formatCurrency(report.summary.totalSpent)}
-                      </span>
-                      <span className="block text-[13px] text-muted-foreground">
-                        {count} transaction{count === 1 ? "" : "s"}
-                      </span>
-                    </span>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setDeleteTarget(report)}
-                    aria-label={`Delete ${report.monthLabel} report`}
-                    className="cursor-pointer rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100"
-                  >
-                    <Trash2 className="size-4" />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <p className="mt-3 text-xs text-muted-foreground md:hidden">
+              Swipe left to delete
+            </p>
+            <ul className="divide-y">
+              {pastReports.map((report, index) => (
+                <ReportListItem
+                  key={report.id}
+                  report={report}
+                  index={index}
+                  onDelete={setDeleteTarget}
+                />
+              ))}
+            </ul>
+          </>
         )}
       </div>
 

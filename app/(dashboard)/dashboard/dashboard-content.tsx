@@ -12,7 +12,6 @@ import type { DateRange } from "react-day-picker";
 import { endOfDay, startOfDay } from "date-fns";
 import { toast } from "sonner";
 import { useUser } from "@clerk/nextjs";
-import { AmountPrivacyProvider } from "@/components/amount-privacy";
 import { useCurrency } from "@/components/currency-context";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,11 +65,7 @@ import { Transactions, type StatementFormat } from "./transactions";
 import { TrendChart } from "./trend-chart";
 
 export function DashboardContent({ userId }: { userId: string }) {
-  return (
-    <AmountPrivacyProvider>
-      <Dashboard userId={userId} />
-    </AmountPrivacyProvider>
-  );
+  return <Dashboard userId={userId} />;
 }
 
 function Dashboard({ userId }: { userId: string }) {
