@@ -192,7 +192,7 @@ export function ReportListItem({ report, index, onDelete }: ReportListItemProps)
 
   return (
     <li>
-      <div className="swipe-row relative overflow-hidden md:hidden">
+      <div className="swipe-row relative md:hidden">
         <SwipeActionsPanel ref={actionsRef} width={ACTIONS_WIDTH} open={isOpen}>
           <SwipeActionButton
             tone="delete"
