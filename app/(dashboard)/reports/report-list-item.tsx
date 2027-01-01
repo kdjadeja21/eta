@@ -16,6 +16,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  SwipeActionButton,
+  SwipeActionsPanel,
+} from "@/components/swipe-row-actions";
+import {
   markSwipeActionsHintSeen,
   useSwipeActionsHint,
 } from "@/hooks/use-swipe-actions-hint";
@@ -63,11 +67,8 @@ export function ReportListItem({ report, index, onDelete }: ReportListItemProps)
     const actions = actionsRef.current;
     if (actions) {
       const progress = Math.min(1, Math.max(0, -value / ACTIONS_WIDTH));
-      actions.style.transition = animate
-        ? "opacity 200ms ease-out, transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
-        : "none";
+      actions.style.transition = animate ? "opacity 200ms ease-out" : "none";
       actions.style.opacity = String(progress);
-      actions.style.transform = `scale(${0.92 + 0.08 * progress})`;
     }
   }, []);
 
@@ -190,25 +191,19 @@ export function ReportListItem({ report, index, onDelete }: ReportListItemProps)
   return (
     <li>
       <div className="relative overflow-hidden md:hidden">
-        <div
-          ref={actionsRef}
-          className="absolute inset-y-0 right-0 flex origin-right items-center pl-3 opacity-0"
-          style={{ width: ACTIONS_WIDTH }}
-          aria-hidden={!isOpen}
-        >
-          <button
-            type="button"
+        <SwipeActionsPanel ref={actionsRef} width={ACTIONS_WIDTH} open={isOpen}>
+          <SwipeActionButton
+            tone="delete"
             tabIndex={isOpen ? 0 : -1}
             onClick={() => {
               snapTo(false);
               onDelete(report);
             }}
-            className="flex h-[60px] flex-1 flex-col items-center justify-center gap-1 rounded-[14px] bg-destructive/10 text-[12px] font-bold text-destructive"
           >
             <Trash2 className="h-4 w-4" />
             Delete
-          </button>
-        </div>
+          </SwipeActionButton>
+        </SwipeActionsPanel>
         <div
           ref={slideRef}
           onPointerDown={handlePointerDown}
