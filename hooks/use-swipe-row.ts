@@ -43,7 +43,6 @@ interface Drag {
 }
 
 interface SwipeRowOptions {
-  actionCount: number;
   disabled: boolean;
   hint: boolean;
 }
@@ -53,14 +52,17 @@ let closeActiveRow: (() => void) | null = null;
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Mirrors --swipe-key in swipe-row-actions.css.
-const keyWidth = () => Math.min(74, Math.max(56, window.innerWidth * 0.164));
-
 const readTravel = (row: HTMLElement) =>
   Number(row.style.getPropertyValue("--swipe-travel")) || 0;
 
 const writeTravel = (row: HTMLElement, value: number) =>
   row.style.setProperty("--swipe-travel", Math.max(0, value).toFixed(5));
+
+/** Width of the actions at rest. The tray grows with an overdragged row. */
+function actionsWidth(row: HTMLElement) {
+  const tray = row.querySelector<HTMLElement>("[data-swipe-actions]");
+  return (tray?.offsetWidth ?? 0) / Math.max(1, readTravel(row));
+}
 
 /** Keeps the row's icon on screen only if the title and amount still fit. */
 function fitArt(row: HTMLElement) {
@@ -96,7 +98,7 @@ function fitArt(row: HTMLElement) {
   );
 }
 
-export function useSwipeRow({ actionCount, disabled, hint }: SwipeRowOptions) {
+export function useSwipeRow({ disabled, hint }: SwipeRowOptions) {
   const rowRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const frameRef = useRef<number | null>(null);
@@ -235,7 +237,7 @@ export function useSwipeRow({ actionCount, disabled, hint }: SwipeRowOptions) {
       wasOpen: openRef.current,
       active: false,
       start: 0,
-      width: keyWidth() * actionCount,
+      width: actionsWidth(event.currentTarget),
       lastX: event.clientX,
       lastTime: event.timeStamp,
       speed: 0,

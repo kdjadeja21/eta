@@ -71,6 +71,10 @@
   );
 }
 
+.swipe-row [data-swipe-category] {
+  opacity: clamp(0, 1 - 2 * var(--swipe-travel), 1);
+}
+
 .swipe-row[data-swipe-keep-art] [data-swipe-art] {
   transform-origin: left center;
   transform: translate3d(
