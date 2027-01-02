@@ -18,6 +18,12 @@ import {
   Music,
   Wrench,
   Tag,
+  Camera,
+  Moon,
+  Leaf,
+  Umbrella,
+  Landmark,
+  Headphones,
   type LucideIcon,
 } from "lucide-react";
 
@@ -163,6 +169,20 @@ const keywordCategories: Array<{
   },
 ];
 
+const prefixKeywords = new Set([
+  "grocer",
+  "transport",
+  "shop",
+  "cloth",
+  "electronic",
+  "electric",
+  "health",
+  "pharma",
+  "entertain",
+  "educat",
+  "personal",
+]);
+
 const fallbackPalette: Array<Pick<CategoryIconConfig, "icon" | "bg" | "color">> = [
   { icon: Gift, bg: "bg-[#f6ead4]", color: "text-[#8a5a12]" },
   { icon: Wallet, bg: "bg-[#e4f4e8]", color: "text-[#2f6b3c]" },
@@ -170,8 +190,14 @@ const fallbackPalette: Array<Pick<CategoryIconConfig, "icon" | "bg" | "color">> 
   { icon: Dumbbell, bg: "bg-[#f8e6d6]", color: "text-[#8a4b22]" },
   { icon: PawPrint, bg: "bg-[#f3e4d6]", color: "text-[#7a4a32]" },
   { icon: Music, bg: "bg-[#f3e4f0]", color: "text-[#7a3d72]" },
-  { icon: Wrench, bg: "bg-[#e6eaee]", color: "text-[#4a5560]" },
+  { icon: Wrench, bg: "bg-[#e7f0d4]", color: "text-[#4d6418]" },
   { icon: Tag, bg: "bg-[#f4ecd4]", color: "text-[#7a5c18]" },
+  { icon: Camera, bg: "bg-[#efe4d4]", color: "text-[#6a4c28]" },
+  { icon: Moon, bg: "bg-[#e2e6f6]", color: "text-[#3c4a86]" },
+  { icon: Leaf, bg: "bg-[#e5f3d8]", color: "text-[#3d6a24]" },
+  { icon: Umbrella, bg: "bg-[#d8eef4]", color: "text-[#1f6274]" },
+  { icon: Landmark, bg: "bg-[#eadfd4]", color: "text-[#6b4530]" },
+  { icon: Headphones, bg: "bg-[#ece4f8]", color: "text-[#5a3d86]" },
 ];
 
 const normalizedCategoryMap: Record<string, CategoryIconConfig> =
@@ -203,13 +229,31 @@ function hashCategoryName(name: string): number {
   return hash;
 }
 
+function wordMatchesKeyword(word: string, keyword: string): boolean {
+  if (prefixKeywords.has(keyword)) {
+    return word.startsWith(keyword);
+  }
+
+  return (
+    word === keyword ||
+    word === `${keyword}s` ||
+    word === `${keyword}es` ||
+    word === `${keyword}ing` ||
+    word === `${keyword}al`
+  );
+}
+
 function findKeywordConfig(normalized: string): CategoryIconConfig | undefined {
+  const words = normalized.split(/[^a-z0-9]+/).filter(Boolean);
   let best: { config: CategoryIconConfig; length: number } | undefined;
 
   for (const { category, keywords } of keywordCategories) {
     const config = categoryMap[category];
     for (const keyword of keywords) {
-      if (normalized.includes(keyword) && keyword.length > (best?.length ?? 0)) {
+      if (
+        words.some((word) => wordMatchesKeyword(word, keyword)) &&
+        keyword.length > (best?.length ?? 0)
+      ) {
         best = { config, length: keyword.length };
       }
     }
