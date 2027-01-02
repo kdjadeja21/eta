@@ -1,96 +1,108 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, Ref } from "react";
+"use client";
+
+import type { CSSProperties, ReactNode } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import { useSwipeRow } from "@/hooks/use-swipe-row";
 import { cn } from "@/lib/utils";
 import "./swipe-row-actions.css";
 
-interface SwipeActionsPanelProps extends HTMLAttributes<HTMLDivElement> {
-  width: number;
-  open: boolean;
-  ref?: Ref<HTMLDivElement>;
-}
-
-export function SwipeActionsPanel({
-  width,
-  open,
-  className,
-  style,
-  ref,
-  ...props
-}: SwipeActionsPanelProps) {
-  return (
-    <div
-      ref={ref}
-      className={cn(
-        "swipe-actions-panel absolute inset-y-0 right-0 flex opacity-0",
-        className,
-      )}
-      style={{ ...style, width }}
-      aria-hidden={!open}
-      {...props}
-    />
-  );
-}
-
 type SwipeActionTone = "edit" | "delete";
 
-interface SwipeActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+const ACTIONS: Record<SwipeActionTone, { label: string; Icon: typeof Pencil }> =
+  {
+    edit: { label: "Edit", Icon: Pencil },
+    delete: { label: "Delete", Icon: Trash2 },
+  };
+
+export interface SwipeRowAction {
   tone: SwipeActionTone;
+  onSelect: () => void;
 }
 
-function swipeActionToneClass(tone: SwipeActionTone) {
-  switch (tone) {
-    case "edit":
-      return "swipe-action-edit";
-    case "delete":
-      return "swipe-action-delete";
-    default: {
-      const exhaustive: never = tone;
-      return exhaustive;
-    }
-  }
+interface SwipeRowProps {
+  actions: SwipeRowAction[];
+  /** Names the row in the action group's accessible label. */
+  name: string;
+  children: ReactNode;
+  disabled?: boolean;
+  /** Plays the first-visit hint on this row. */
+  hint?: boolean;
+  selected?: boolean;
+  /** Distance from the row's left edge to its `data-swipe-label` element. */
+  leading?: string;
+  className?: string;
+  style?: CSSProperties;
 }
 
-export function SwipeActionButton({
-  tone,
+/**
+ * A row that slides left to reveal its actions. Content opts into the swipe
+ * layout with `data-swipe-art`, `-label`, `-title`, `-tag`, `-hint`, `-price`
+ * and `-trigger` (the element that receives focus when the row closes).
+ */
+export function SwipeRow({
+  actions,
+  name,
+  children,
+  disabled = false,
+  hint = false,
+  selected = false,
+  leading,
   className,
-  type = "button",
-  ...props
-}: SwipeActionButtonProps) {
+  style,
+}: SwipeRowProps) {
+  const { rowRef, isOpen, close, rowHandlers } = useSwipeRow({
+    actionCount: actions.length,
+    disabled,
+    hint,
+  });
+
   return (
-    <button
-      type={type}
-      className={cn(
-        "swipe-action-btn flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-none text-[12px] font-bold",
-        swipeActionToneClass(tone),
-        className,
-      )}
-      {...props}
-    />
+    <div
+      ref={rowRef}
+      className={cn("swipe-row", className)}
+      style={
+        {
+          ...style,
+          "--swipe-count": actions.length,
+          ...(leading ? { "--swipe-leading": leading } : null),
+        } as CSSProperties
+      }
+      data-swipe-open={isOpen || undefined}
+      data-swipe-disabled={disabled || undefined}
+      data-selected={selected || undefined}
+      onDragStart={(event) => event.preventDefault()}
+      {...rowHandlers}
+    >
+      <div className="swipe-row-front">
+        <div className="swipe-row-content">{children}</div>
+        <div
+          data-swipe-actions
+          className="swipe-row-actions"
+          role="group"
+          aria-label={`Actions for ${name}`}
+          inert={!isOpen}
+        >
+          {actions.map(({ tone, onSelect }) => {
+            const { label, Icon } = ACTIONS[tone];
+            return (
+              <button
+                key={tone}
+                type="button"
+                data-tone={tone}
+                aria-label={`${label} ${name}`}
+                className="swipe-action-btn"
+                onClick={() => {
+                  close();
+                  onSelect();
+                }}
+              >
+                <Icon className="size-[21px]" aria-hidden />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
-}
-
-const reducedMotionQuery =
-  typeof window === "undefined"
-    ? null
-    : window.matchMedia("(prefers-reduced-motion: reduce)");
-
-function prefersReducedMotion() {
-  return reducedMotionQuery?.matches === true;
-}
-
-export function syncSwipeRowLift(
-  slide: HTMLElement,
-  offset: number,
-  actionsWidth: number,
-  animate: boolean,
-) {
-  const row = slide.parentElement;
-  if (!row) return;
-
-  const progress = Math.min(1, Math.max(0, -offset / actionsWidth));
-  const reduceMotion = prefersReducedMotion();
-  const lift = reduceMotion && animate ? (progress >= 0.5 ? 1 : 0) : progress;
-
-  row.dataset.swipeAnimate = animate && !reduceMotion ? "true" : "false";
-  row.style.setProperty("--swipe-lift", String(lift));
-  row.style.zIndex = lift > 0 ? "1" : "";
 }

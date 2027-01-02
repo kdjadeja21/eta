@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 
 const STORAGE_KEY = "eta:swipe-actions-hint-seen:v2";
 const SESSION_PEEK_KEY = "eta:swipe-actions-hint-peeked:v2";
-const PEEK_OFFSET = -104;
-const SETTLE_MS = 550;
-const PEEK_MS = 1200;
+const SETTLE_MS = 620;
+const PEEK_MS = 740;
 const VISIBILITY_THRESHOLD = 0.6;
+
+const DISMISS_EVENTS = ["pointerdown", "keydown", "wheel", "scroll"] as const;
+const DISMISS_OPTIONS = { capture: true, passive: true };
 
 let sessionPeeked = false;
 
@@ -72,7 +74,7 @@ function shouldPlaySwipeActionsHint() {
 
 export function useSwipeActionsHint(
   enabled: boolean,
-  setOffset: (value: number, animate: boolean) => void,
+  setOpen: (open: boolean) => void,
   targetRef: RefObject<HTMLElement | null>,
 ) {
   const timeoutIds = useRef<number[]>([]);
@@ -89,27 +91,30 @@ export function useSwipeActionsHint(
     observerRef.current = null;
   }, []);
 
-  const cancelPeek = useCallback(() => {
+  const cancelPeek = useCallback(function cancelPeek() {
     disconnectObserver();
     clearTimers();
+    for (const type of DISMISS_EVENTS) {
+      window.removeEventListener(type, cancelPeek, DISMISS_OPTIONS);
+    }
     if (!peeking.current) return;
     peeking.current = false;
-    setOffset(0, true);
-  }, [clearTimers, disconnectObserver, setOffset]);
+    setOpen(false);
+  }, [clearTimers, disconnectObserver, setOpen]);
 
   useEffect(() => {
     if (!enabled || !shouldPlaySwipeActionsHint()) return;
 
     const startSettleTimer = () => {
       const settleId = window.setTimeout(() => {
-        if (!shouldPlaySwipeActionsHint()) return;
+        if (!shouldPlaySwipeActionsHint() || document.hidden) return;
         markPeekedThisSession();
         peeking.current = true;
-        setOffset(PEEK_OFFSET, true);
-        const resetId = window.setTimeout(() => {
-          peeking.current = false;
-          setOffset(0, true);
-        }, PEEK_MS);
+        setOpen(true);
+        for (const type of DISMISS_EVENTS) {
+          window.addEventListener(type, cancelPeek, DISMISS_OPTIONS);
+        }
+        const resetId = window.setTimeout(cancelPeek, PEEK_MS);
         timeoutIds.current.push(resetId);
       }, SETTLE_MS);
       timeoutIds.current.push(settleId);
@@ -134,15 +139,8 @@ export function useSwipeActionsHint(
       observer.observe(target);
     }
 
-    return () => {
-      disconnectObserver();
-      clearTimers();
-      if (peeking.current) {
-        peeking.current = false;
-        setOffset(0, true);
-      }
-    };
-  }, [clearTimers, disconnectObserver, enabled, setOffset, targetRef]);
+    return cancelPeek;
+  }, [cancelPeek, enabled, setOpen, targetRef]);
 
   return cancelPeek;
 }
