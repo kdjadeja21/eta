@@ -37,10 +37,6 @@ export function ExpenseListItem({
       ? expense.subcategory
       : expense.category;
 
-  const subtitle = [format(expense.date, "h:mm a"), detail]
-    .filter(Boolean)
-    .join(" · ");
-
   return (
     <SwipeRow
       name={title}
@@ -51,16 +47,17 @@ export function ExpenseListItem({
       disabled={disabled}
       hint={index === 0}
       leading="60px"
+      actionWidth="clamp(64px, 19.5vw, 88px)"
       className="border-b animate-in fade-in slide-in-from-bottom-1 fill-mode-both"
       style={{ animationDelay: `${index * 40}ms`, animationDuration: "300ms" }}
     >
       <article
-          className="flex items-center gap-3 py-4"
-          tabIndex={disabled ? undefined : 0}
-          data-swipe-trigger
-          aria-keyshortcuts="ArrowLeft"
-          aria-description="Swipe left or press the left arrow for Edit and Delete"
-        >
+        className="flex items-center gap-3 py-4"
+        tabIndex={disabled ? undefined : 0}
+        data-swipe-trigger
+        aria-keyshortcuts="ArrowLeft"
+        aria-description="Swipe left or press the left arrow for Edit and Delete"
+      >
         <div className="relative shrink-0" data-swipe-art>
           <div
             className={cn(
@@ -91,8 +88,15 @@ export function ExpenseListItem({
               {formatExpenseType(expense.type)}
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[13px] text-muted-foreground sm:text-sm">
-            {subtitle}
+          <p className="mt-0.5 flex whitespace-nowrap text-[13px] text-muted-foreground sm:text-sm">
+            <span className="shrink-0">{format(expense.date, "h:mm a")}</span>
+            <span
+              className="min-w-0 overflow-hidden text-ellipsis whitespace-pre"
+              data-swipe-category
+            >
+              {" · "}
+              {detail}
+            </span>
           </p>
         </div>
 

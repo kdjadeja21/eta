@@ -30,14 +30,16 @@ interface SwipeRowProps {
   selected?: boolean;
   /** Distance from the row's left edge to its `data-swipe-label` element. */
   leading?: string;
+  /** CSS width of each action button, when the default is too narrow. */
+  actionWidth?: string;
   className?: string;
   style?: CSSProperties;
 }
 
 /**
  * A row that slides left to reveal its actions. Content opts into the swipe
- * layout with `data-swipe-art`, `-label`, `-title`, `-tag`, `-hint`, `-price`
- * and `-trigger` (the element that receives focus when the row closes).
+ * layout with `data-swipe-art`, `-label`, `-title`, `-tag`, `-category`, `-hint`,
+ * `-price` and `-trigger` (the element that receives focus when the row closes).
  */
 export function SwipeRow({
   actions,
@@ -47,11 +49,11 @@ export function SwipeRow({
   hint = false,
   selected = false,
   leading,
+  actionWidth,
   className,
   style,
 }: SwipeRowProps) {
   const { rowRef, isOpen, close, rowHandlers } = useSwipeRow({
-    actionCount: actions.length,
     disabled,
     hint,
   });
@@ -65,6 +67,7 @@ export function SwipeRow({
           ...style,
           "--swipe-count": actions.length,
           ...(leading ? { "--swipe-leading": leading } : null),
+          ...(actionWidth ? { "--swipe-key": actionWidth } : null),
         } as CSSProperties
       }
       data-swipe-open={isOpen || undefined}
